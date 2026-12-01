@@ -2,26 +2,26 @@ cff-version: 1.2.0
 message: >-
   If you use this atlas, please cite it with the DOI below, together with the underlying data
   resources (RCSB PDB, GPCRdb, UniProt). The DOI resolves to the most recent release; each
-  release also has a DOI of its own if you need to cite one exactly. This is a pre-release beta:
-  it is not a curated or independently validated resource. The pipeline code and the web
+  release also has a DOI of its own if you need to cite one exactly. The pipeline code and the web
   interface were developed with AI assistance (OpenAI Codex, Anthropic Claude Code); the
   scientific decisions, curation and verification are the authors' own, and no AI system is an
   author of this work.
 title: "Class A GPCR Structure-Ligand Contact and Interface Atlas"
 abstract: >-
-  Atlas of 2089 experimentally determined Class A (rhodopsin-like) GPCR structures across 12
-  GPCRdb major families. Contains exact minimum heavy-atom receptor-ligand contacts at 4.0, 4.5
+  Atlas of 2173 experimentally determined Class A (rhodopsin-like) GPCR structures across 12
+  GPCRdb major families, including structures released in the PDB that GPCRdb has not annotated
+  yet, matched to their receptor by UniProt accession. Contains exact minimum heavy-atom receptor-ligand contacts at 4.0, 4.5
   and 5.0 Angstrom computed from deposited coordinates, residue-level GPCRdb generic numbering,
-  site-class-aware aggregation over 1012 analysis units, and measurements over 8 core Class A
+  site-class-aware aggregation over 1013 analysis units, and measurements over 8 core Class A
   motifs. Small-molecule pockets and receptor-polymer interfaces are treated as separate analysis
   objects and never share a denominator. Generic positions can be queried across all receptors at
   three scopes: the 21 microswitch positions, the 267 positions a ligand contacts, and all 379
   positions GPCRdb assigns a structure-based number to. The atlas carries no functional pathway
   activity data and no potency data of its own; reported affinities are relayed for 26 of its 857
   components, from the one BindingDB subset whose licence permits redistribution, and the interface
-  states that coverage rather than implying a value is missing where none was published. Scientific
-  claims have not been reviewed by a human curator: 353 review items remain open, and public-beta
-  pooled summaries are review-gated.
+  states that coverage rather than implying a value is missing where none was published. Every
+  review item the build raised has been decided by the authors against the source records and the
+  deposited coordinates.
 type: software
 authors:
   - family-names: "Karakaya"
