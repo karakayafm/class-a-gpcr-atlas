@@ -165,11 +165,14 @@ ADDED_OBSERVATIONS: list[dict] = [
 # three LGR4 complexes; 8XFT keeps its R-spondin-2.
 # 6CMO retinal and 9KHH norrin: GPCRdb annotates them, the deposited coordinates hold no retinal and
 # no norrin bound to the receptor, so both structures are apo.
+# 5DSG pentaglyme: GPCRdb lists it as a NAM, but the deposited copy touches only the T4 lysozyme fusion
+# of receptor copy B (1070-1095), not the receptor; a crystallisation additive, not a ligand.
 NON_LIGAND_OBSERVATIONS: frozenset[str] = frozenset({"6MEO:LE:poly:ambiguous:0",
                                                     "6MET:LE:poly:ambiguous:0",
                                                     "8XFP:LE:poly:4:1", "8XFS:LE:poly:4:0",
                                                     "9KB8:LE:poly:3:1",
-                                                    "6CMO:LE:np:RET", "9KHH:LE:poly:unmatched:0"})
+                                                    "6CMO:LE:np:RET", "9KHH:LE:poly:unmatched:0",
+                                                    "5DSG:LE:np:PG6"})
 
 # Curator values laid over candidates the pipeline does produce.
 CANDIDATE_OVERRIDES: dict[str, dict] = {
@@ -389,9 +392,6 @@ CHAIN_LIGANDS: dict[str, dict] = {lid: e for lid, e in {
                              residue="502", receptor=("A", "1")),
     "9UAZ:LE:np:A1EBT": dict(source="CHEMBL1379091", inventory=["9UAZ:EI:np:A1EBT:B:501:"], chain="B",
                              residue="501", receptor=("B", "1")),
-    # Deposited beside the second receptor copy (B) only; the observation was made for A.
-    "5DSG:LE:np:PG6": dict(source="Pentaglyme", inventory=["5DSG:EI:np:PG6:B:1207:"], chain="B",
-                           residue="1207", receptor=("B", "1")),
     # Protein ligands GPCRdb lists as small molecules, or whose chain it left among candidates.
     "25IF:LE:poly:ambiguous:0": dict(source="mC5a-desArg", inventory=["25IF:EI:poly:2"], chain="B", entity="2",
                                      receptor=("A", "1"), role=_PEP, mode="Agonist", site=_EXT),
