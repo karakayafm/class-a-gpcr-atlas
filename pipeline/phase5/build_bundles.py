@@ -72,7 +72,7 @@ STRUCTURE_LIGAND_OVERRIDES={
            "ligand_role":"antibody_interaction_partner","binding_mode":"Not specified",
            "binding_site_class":"extracellular_polymer_interface",
            "contact_segments":{"N-term","ECL1","ECL2","ECL3"},"ligand_name":"K1-70 scFv"},
-  # gp160 only, as in 6MEO; the CD4 chain (A) was drawn with it until the owner review of 2026-11-28.
+  # gp160 only, as in 6MEO; the CD4 chain (A) is not a ligand.
   "6MET":{"inventory_ids":{"6MET:EI:poly:1"},
            "ligand_chain":"G","ligand_entity":"1","receptor_chain":"B","receptor_entity":"3",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface",
@@ -124,7 +124,7 @@ STRUCTURE_LIGAND_OVERRIDES={
            "binding_site_class":"tethered_ligand_interface",
            "binding_mode":"Not specified",
            "ligand_name":"CCL1–CCR8 N-terminal fusion segment"},
-  # Chemokine–CCR5 fusions (owner decision D2, 2026-11-02): the chemokine part of entity 1,
+  # Chemokine–CCR5 fusions: the chemokine part of entity 1,
   # residue ranges from the entry's struct_ref_seq (chemokine only, no linker).
   "7F1Q":{"inventory_ids":{"7F1Q:EI:poly:1"},"ligand_chain":"R","ligand_entity":"1",
            "ligand_residue_start":1,"ligand_residue_end":69,
@@ -261,12 +261,12 @@ OBSERVATION_LIGAND_OVERRIDES={
     "entity_form":"nonpolymer_residue","binding_site_class":"intracellular_allosteric_pocket"},
   "7UTZ:LE:np:Z41":{"inventory_ids":{"7UTZ:EI:np:Z41:R:805:"},
     "ligand_chain":"R","ligand_residue":"805","receptor_chain":"R","receptor_entity":"4",
-    # GPCRdb lists Z41 as a PAM (named DPPC); the owner chose to follow it (D3, 2026-11-02).
+    # GPCRdb lists Z41 as a PAM (named DPPC); the atlas follows the source.
     "entity_form":"nonpolymer_residue","ligand_role":"positive_allosteric_modulator",
     "binding_mode":"PAM","binding_site_class":"bitopic_or_multi_region_site",
     "ligand_name":"1,2-dipalmitoylglycerol (Z41; GPCRdb: DPPC)"},
   # The AT118-L nanobody of 8TH4, which GPCRdb annotates as an antagonist, shown like the
-  # AT118-H nanobody of 8TH3 (owner decision D3, 2026-11-02).
+  # AT118-H nanobody of 8TH3.
   "8TH4:LE:poly:unmatched:1":{"inventory_ids":{"8TH4:EI:poly:4"},"ligand_chain":"B","ligand_entity":"4",
     "receptor_chain":"A","receptor_entity":"1","entity_form":"polymer_chain",
     "ligand_role":"pharmacological_allosteric_ligand","binding_mode":"Antagonist",
@@ -353,7 +353,7 @@ AA3_TO_1={"ALA":"A","ARG":"R","ASN":"N","ASP":"D","CYS":"C","GLN":"Q","GLU":"E",
   "PRO":"P","SER":"S","THR":"T","TRP":"W","TYR":"Y","VAL":"V"}
 AUX_BUDGET_BYTES=450_000
 # The other receptor copies of the first biological assembly (pipeline/overlays/build_receptor_copies.py),
-# carried for display only (owner, 2026-11-30): the viewer can show the dimer, while contacts, the
+# carried for display only: the viewer can show the dimer, while contacts, the
 # residue lists and the pooled analyses stay on the receptor copy the ligand is paired with.
 _COPIES=ROOT/"data/web/overlay/receptor_copies.json"
 RECEPTOR_COPIES=(json.loads(_COPIES.read_text(encoding="utf-8")).get("structures",{})

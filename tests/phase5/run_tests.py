@@ -533,7 +533,7 @@ def P_curation_scope():
         r=rows[p]
         check(g,f"{p} lists {lid} and is not apo",
               r["apo_status"]!="confirmed_apo" and any(o["ligand_entity_id"]==lid for o in r["observations"]))
-    # Owner decisions of 2026-11-02: the 8XXV phosphatidylinositol follows the source (a PAM);
+    # The 8XXV phosphatidylinositol follows the source (a PAM);
     # 6MEO CD4 is not a ligand; the chemokine-CCR5 fusions are tethered segments; the 8TH4 nanobody
     # is shown like the 8TH3 one, with its contacts.
     check(g,"8XXV lists indomethacin and the phosphatidylinositol",
@@ -552,7 +552,7 @@ def P_curation_scope():
     check(g,"8TH4 shows the AT118-L nanobody as an allosteric ligand with contacts",
           len(nb)==1 and nb[0]["ligand_role"]=="pharmacological_allosteric_ligand" and
           (nb[0]["receptor_residues_5A"] or 0)>0, str(nb))
-    # Owner review of 2026-11-21 (observation_curation.CHAIN_LIGANDS): deposited peptides, antibodies,
+    # observation_curation.CHAIN_LIGANDS: deposited peptides, antibodies,
     # fallback-structure ligands and cofactor ions are drawn, with contacts from the coordinates.
     from phase5.observation_curation import CHAIN_LIGANDS
     vm=lambda p: js(WEB/"structures"/p/"viewer_meta.json")

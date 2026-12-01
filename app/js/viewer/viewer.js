@@ -10,7 +10,7 @@ import * as LC from "./lifecycle.js";
 
 let comp = null, meta = null, current = null, reps = {};
 let ligandMode = "cartoon";
-// White by default (owner review, 2026-11-30); the Scene palette switches it.
+// White by default; the Scene palette switches it.
 let viewerBackground = "white";
 /* Every generic-numbered residue of the receptor chain, not only the ligand's contact shell.
    The coordinates always held the whole chain; what was missing was the table saying which
@@ -103,8 +103,8 @@ function backgroundColor() { return viewerBackground === "white" ? "#ffffff" : "
    background. The light shades are the same hues, darkened until they read on white. */
 const onWhite = () => viewerBackground === "white";
 const W = (dark, light) => (onWhite() ? light : dark);
-/* Ligand carbons and the ribbon on white: yellow ligand, slate ribbon (chosen from three candidates,
-   owner review 2026-11-30). Ligand colour is one of the atlas's structure colours. */
+/* Ligand carbons and the ribbon on white: yellow ligand, slate ribbon (chosen from three candidates).
+   Ligand colour is one of the atlas's structure colours. */
 const LIGHT = { ligand: "#c9a227", cartoon: "#9fb0bf", opacity: 0.5 };
 function cartoonColour() { return W("#646a73", LIGHT.cartoon); }
 /* Only the front faces on white: the back faces of a translucent ribbon read as dark stripes there. */
@@ -294,6 +294,19 @@ function addLigandRepresentation(o, key="ligand", selected=false) {
 function ligandObservations() {
   return (meta && meta.observations || []).filter(o => o.ligand_selection);
 }
+/* The ligands drawn: the current one, and the others whose receptor copy is on screen. A ligand on a
+   copy the cartoon leaves out (5DSG pentaglyme on copy B while tiotropium is shown on A) floated
+   beside the receptor with its contact side chains; it comes in with the copy (Receptor dimer). */
+function ligandsOnScreen() {
+  const active = obs();
+  const chains = new Set([...shownReceptorChains(), ...(reps.dimer ? dimerChains() : [])]);
+  return ligandObservations().filter(o => {
+    if (o === active) return true;
+    const own = (o.contact_receptor_details || []).map(d => d.auth_asym_id);
+    const sel = ((o.ligand_selection || {}).residues || []).map(r => r[0]);
+    return (own.length ? own : sel).some(c => chains.has(c));
+  });
+}
 
 function dropByPrefix(prefix) {
   for (const key of Object.keys(reps)) if (key === prefix || key.startsWith(prefix + "_")) dropRep(key);
@@ -301,7 +314,8 @@ function dropByPrefix(prefix) {
 
 function addDisplayedLigands() {
   const active = obs();
-  const ligands = ligandObservations();
+  dropByPrefix("ligand_extra");
+  const ligands = ligandsOnScreen();
   const ordered = ligands.slice().sort((a, b) =>
     (a === active ? -1 : 0) - (b === active ? -1 : 0));
   /* Applied to the active ligand however many there are. It used to be conditional on there being
@@ -509,7 +523,7 @@ function contactRepParams(residues) {
 function addContactSideChains() {
   dropByPrefix("contacts"); dropByPrefix("iface");
   if (focusSelection) return;
-  ligandObservations().forEach((o, i) =>
+  ligandsOnScreen().forEach((o, i) =>
     addRep((polymerObs(o) ? "iface_" : "contacts_") + i,
       contactRepType(), contactRepParams(o.contact_receptor_residues)));
 }
@@ -661,7 +675,7 @@ export function setMeasureMode(on, onChange) {
   if (was !== measureMode && ligandShown) addDisplayedLigands();
   if (was !== measureMode) restylePartners();
   // Leaving measurement mode drops the set being built, never the kept measurements: they stay on
-  // screen and in the list until cleared (owner review, 2026-11-30). A new structure clears them.
+  // screen and in the list until cleared. A new structure clears them.
   if (!measureMode) { measureAtoms.length = 0; measureDraw(); }
   if (measureChanged) measureChanged();
   return measureMode;
@@ -1115,7 +1129,7 @@ const RECOLOURED_CONTACTS = [
   { key:"phobic", types:["hydrophobic"],
     rgb:[0xd8 / 255, 0xa5 / 255, 0x31 / 255], label:"#d8a531" },
   // NGL draws metal coordination in a dark violet that disappears on black (4BVN's sodium); a light
-  // lavender on black, a deep violet on white (owner review, 2026-11-30).
+  // lavender on black, a deep violet on white.
   { key:"metal", types:["metalCoordination"],
     rgb:[0xc8 / 255, 0xa2 / 255, 0xff / 255], label:"#c8a2ff" }
 ];
@@ -1350,7 +1364,7 @@ function redrawInteractions() {
   if (interactionLayers.ligand && ligandShown) {
     const only = focusSelection ? [...claimedResidues()] : null;
     if (!only || only.length)
-      ligandObservations().forEach((o, i) => addInteractionLines(o, i ? "lines_extra_" + i : "lines", only));
+      ligandsOnScreen().forEach((o, i) => addInteractionLines(o, i ? "lines_extra_" + i : "lines", only));
   }
   addHelicalInteractions();
   addWaterIonInteractions();
@@ -1765,13 +1779,18 @@ export const toggles = {
     const na = (meta.observed_sodium || []).map(r => r.auth_seq_id + ":" + r.auth_asym_id);
     // radiusScale, not scale: NGL ignores "scale" on spacefill, so the ion was drawn at its full van
     // der Waals radius (2.27 A for Na). 0.3 gives 0.68 A, below the 1.0 A ionic radius, so the
-    // coordinating side chains stay visible (owner review, 2026-11-30).
+    // coordinating side chains stay visible.
     if (na.length) addRep("ions", "spacefill", { sele: na.join(" or "), color: "purple", radiusScale: 0.3 }); },
   dimer(on) {
     const chains = dimerChains();
-    if (!on || !chains.length) { dropRep("dimer"); return; }
-    addRep("dimer", "cartoon", { sele: "(" + chains.map(c => ":" + c).join(" or ") + ") and protein",
-      color: "#7fa7d4", opacity: 0.85, side: W("double", "front") });
+    dropRep("dimer");
+    if (on && chains.length)
+      addRep("dimer", "cartoon", { sele: "(" + chains.map(c => ":" + c).join(" or ") + ") and protein",
+        color: "#7fa7d4", opacity: 0.85, side: W("double", "front") });
+    // The other copy's own ligands and their contact side chains come and go with it.
+    if (reps.ligand) addDisplayedLigands();
+    if (contactsOn) addContactSideChains();
+    if (Object.keys(reps).some(k => k.startsWith("lines"))) addDisplayedInteractions();
   },
   aux(on) { if (!on || !meta.auxiliary_chains_included) { dropRep("aux"); return; }
     const a = (meta.auxiliary_chains || []).map(c => ":" + c).join(" or ");

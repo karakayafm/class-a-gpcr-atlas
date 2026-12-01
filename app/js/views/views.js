@@ -1130,7 +1130,7 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
       el("div", {}, [el("div", { class: "detail-title" }, [el("strong", { text: x.pdb_id }),
         el("span", { text: ligandText })]),
         el("p", { class: "muted", text: plainName(x.receptor_name || "—") + " · " + x.receptor_entry_name })]),
-      /* One way in (owner review, 2026-11-30): the binding site. The whole receptor is a switch in the
+      /* One way in: the binding site. The whole receptor is a switch in the
          viewer's residue list, so a separate button for it here was dropped. */
       el("div", { class: "detail-open-actions" }, [
         el("button", { class: "btn btn-primary btn-open3d", text: t("open_binding_site"),
@@ -1768,7 +1768,7 @@ export async function methods() {
   // Counts are read from the release's manifest, so the page cannot go stale when the universe grows.
   const m = await L.loadManifest();
   // Items awaiting a human curator's decision, as the review gate counts them (the family cards
-  // count the required items the owner's source review has not resolved, a smaller set).
+  // count the required items not yet resolved, a smaller set).
   const gate = await RG.globalIndex();
   const open = gate && gate.counts ? gate.counts.human_review_required_items : 0;
   const tr = getLang() === "tr";
@@ -1822,7 +1822,7 @@ export async function methods() {
      "Sınırlamalar", `Havuzlanmış özet kuralları ${nOpen} kaydı çözülmemiş sayar; reseptör eşlemesi ya da bağlanma bölgesi sınıfı çözülmemiş kayıtlar havuzlanmış özetlerin dışında tutulur. Otomatik açıklamaları geçici kabul edin ve onlara dayanan sonuçlar için bağlantı verilen birincil kaynağa bakın.`]
   ];
   // With no record left unresolved, the rule for unresolved records changes nothing on the page and
-  // its two entries are not shown (owner review, 2026-11-30).
+  // its two entries are not shown.
   const UNRESOLVED_ONLY = new Set(["How unresolved records affect summaries", "Limitations"]);
   for (const [he, be, ht, bt] of items) {
     if (open === 0 && UNRESOLVED_ONLY.has(he)) continue;
@@ -1898,7 +1898,7 @@ export async function sources() {
   const vb = el("tbody");
   for (const s of d.licences || []) vb.appendChild(el("tr", {}, [
     el("th", { scope: "row", text: s.provider }),
-    // Some records carry the owner's structured values rather than a single sentence.
+    // Some records carry structured values rather than a single sentence.
     el("td", {}, typeof s.licence === "string" ? el("span", { text: s.licence })
       : el("ul", { class: "field-list" }, Object.entries(s.licence || {}).map(([k, v]) =>
           el("li", { text: k.replace(/_/g, " ") + ": " + v })))),

@@ -22,7 +22,7 @@ TH = [("4A", "4 Å"), ("4_5A", "4.5 Å"), ("5A", "5 Å")]
 WEIGHTS = ["unit_weighted_continuous", "unit_weighted_any_contact", "structure_weighted",
            "receptor_weighted", "ligand_weighted"]
 
-# User-facing wording (owner review, 2026-11-30): no internal release names ("public beta",
+# User-facing wording: no internal release names ("public beta",
 # "Phase 4", "review gate") on the page.
 GATE_EN = ("Pooled summaries leave out observations whose open review could change receptor identity, "
            "ligand identity, binding-site class, coordinate context or grouping. Records with "

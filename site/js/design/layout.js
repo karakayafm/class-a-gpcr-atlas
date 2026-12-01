@@ -71,7 +71,7 @@ function renderRail() {
       title: L(ctx, p.tr, p.en) + (measuring && !isOpen ? " - " + L(ctx, "ölçüm sürüyor; paneli açmak için tıklayın", "measuring continues; click to show the panel") : ""),
       "data-pal": p.id }, [icon(el, p.icon), el("span", { class: "tp-tool-label", text: L(ctx, p.short[0], p.short[1]) })]);
     b.addEventListener("click", () => {
-      /* Measuring runs only while the Measure palette is open (owner review, 2026-11-30): opening
+      /* Measuring runs only while the Measure palette is open: opening
          it starts measuring, and closing it or opening another palette stops it (setOpen). */
       if (p.id === "measure") {
         const open = !openSet.has("measure");
@@ -84,7 +84,7 @@ function renderRail() {
   }
 }
 
-/* One palette at a time: opening one closes the one that was open (owner review, 2026-11-30). */
+/* One palette at a time: opening one closes the one that was open. */
 function setOpen(id, on) {
   if (on) { openSet = new Set([id]); folded.delete(id); } else openSet.delete(id);
   // Measuring belongs to the Measure palette: leaving it, by closing it or opening another, stops it.
@@ -260,14 +260,14 @@ function resetEverything(ctx) {
   ctx.reopen();
 }
 
-/* No Capture group on the canvas (owner review, 2026-11-30): the atlas's snapshot and 2D buttons are
+/* No Capture group on the canvas: the atlas's snapshot and 2D buttons are
    hidden there and reached from the Scene palette, whose 2D exports click the hidden button. The 2D
    note (no diagram for a peptide) still shows on the canvas. */
 function placeCapture() {
   const tb = document.getElementById("viewer-toolbar");
   if (!tb) return;
   for (const b of tb.querySelectorAll(".canvas-tool")) b.hidden = true;
-  // The background is chosen in the Scene palette only (owner review, 2026-11-30); the switch stays
+  // The background is chosen in the Scene palette only; the switch stays
   // in the page, hidden, so the white-background styles keyed on it still follow the choice.
   const sw = tb.querySelector(".theme-switch"); if (sw) sw.hidden = true;
 }
@@ -285,7 +285,7 @@ function stashBody(f) {
 
 /* ------------------------------------------------------------------ dragging */
 /* A palette opens beside its own button on the rail, level with it, and is moved up only as far as it
-   needs to fit in the canvas (owner review, 2026-11-30: Measure opened at the top). */
+   needs to fit in the canvas (Measure opened at the top). */
 function autoPlace(node) {
   const H = layer.clientHeight, left = 72, top = 4;
   const btn = rail && rail.querySelector('.tp-tool[data-pal="' + node.dataset.pal + '"]');

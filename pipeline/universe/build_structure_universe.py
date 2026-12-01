@@ -59,7 +59,7 @@ def main() -> int:
 
     class_a = [s for s in structures if s.get("class") == "Class A (Rhodopsin)"]
     # Structures released in the PDB that GPCRdb has not annotated yet (build_rcsb_supplement.py), added
-    # when their receptor matches an atlas receptor by UniProt accession (owner decision, 2026-11-30).
+    # when their receptor matches an atlas receptor by UniProt accession.
     # They carry the ligands the PDB entry names, with no function and no state, and are flagged for
     # human review. ATLAS_RCSB_SUPPLEMENT=0 builds without them.
     supplement = []

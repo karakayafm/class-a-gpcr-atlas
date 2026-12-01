@@ -57,7 +57,7 @@ def main()->int:
         want=c.eval("(()=>{const x=new XMLHttpRequest();x.open('GET','data/web/global/manifest.json',false);"
                     "x.send();return JSON.parse(x.responseText).family_count})()")
         check("load",f"{want} family cards rendered",fams==want,f"{fams} cards, manifest {want}")
-        # The pre-release banner and chip were removed before the live release (owner, 2026-11-30).
+        # The pre-release banner and chip were removed before the live release.
         pre=c.eval("!document.getElementById('prerelease') && !document.getElementById('verchip')"
                    " && !/pre-?release/i.test(document.querySelector('header.top').textContent)")
         check("load","no pre-release banner or chip",bool(pre))

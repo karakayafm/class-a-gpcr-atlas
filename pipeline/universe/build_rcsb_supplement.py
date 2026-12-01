@@ -58,12 +58,12 @@ NOT_LIGAND_MARKED = {k for k, v in _REF.items() if v[1] == "glycan_or_post_trans
 PEPTIDE_MAX = 120                   # residues: peptides and small protein ligands (C5a, chemokines); not a transducer, antibody or fusion
 
 
-# Owner review, 2026-11-30, checked against an independent export of the same RCSB records: ligand names
+# Checked against an independent export of the same RCSB records: ligand names
 # as the paper gives them, the PDB entity name in brackets; nanobody complexes whose nanobody is the
 # subject of the study.
 LIGAND_NAMES = {("9WVX", "1"): "DKD2", ("9YCX", "3"): "Octotensin", ("9YCY", "3"): "Octotensin"}
 NANOBODY_LIGAND_STRUCTURES = {"9UOT", "9UTO", "9UTP", "9UVQ"}
-# Common names first, the chemical name in brackets (owner, 2026-11-30). From the CCD synonyms and
+# Common names first, the chemical name in brackets. From the CCD synonyms and
 # DrugBank names RCSB serves (cariprazine, mevidalen = LY3154207, aprepitant, L-stepholidine, ...) or
 # the structure title where the CCD has only a systematic name; a component neither names keeps it.
 COMMON_NAMES = {
@@ -92,7 +92,7 @@ def component_name(pid: str, comp: dict) -> str:
 
 
 def ligand_annotations(pid: str, comps: list[dict], others: list[dict]) -> list[dict]:
-    """GPCRdb-shaped ligand records from what the PDB entry itself states (owner, 2026-11-30): every
+    """GPCRdb-shaped ligand records from what the PDB entry itself states: every
     deposited component that is not a lipid, detergent, additive, glycan, solvent, nucleotide or lone
     ion, plus any the depositor marks as the subject of investigation (21LT calcium). The marker alone
     is not enough: 9U5F marks cholesterol and not l-SPD. Short polymer chains that are not a

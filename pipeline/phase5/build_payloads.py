@@ -23,9 +23,9 @@ SUPERSEDED_PDB={"7XOX":"8IA7"}
 CURATED_APO_STRUCTURES={"7VUY","7VUZ","7VV3","8IW1","8IW9",
   "7BW0","8XOH","8XOI","8XOJ","5WB1","8K4P"}
 # 7F1Q, 7F1R and 7F1T were here until November 2026: their chemokine is fused to CCR5 and is shown
-# as a tethered segment, like 7XBX and 8U1U (owner decision D2, 2026-11-02).
+# as a tethered segment, like 7XBX and 8U1U.
 CURATED_APO_STRUCTURES.update({"7T9M","7T9N","7XW7"})
-# RCSB-only structures the owner confirmed hold no ligand (2026-11-30).
+# RCSB-only structures with no ligand in the deposited coordinates.
 CURATED_APO_STRUCTURES.update({"23CS","23CU","40BF","9UHU","9X74"})
 # 8TLM was here until 2026-11-21: its mAb1 Fab is shown as GPCRdb's antagonist
 # (observation_curation.CHAIN_LIGANDS).
@@ -33,7 +33,7 @@ CURATED_APO_STRUCTURES.update({"23CS","23CU","40BF","9UHU","9X74"})
 # Keep the receptor structure available, but do not expose the source's mistaken
 # polymer-ligand/agonist annotation in filters, summaries, or the viewer.
 CURATED_APO_STRUCTURES.add("8G94")
-# Owner review of 2026-11-28: no ligand in the deposited coordinates (6CMO, 9KHH: the annotated
+# No ligand in the deposited coordinates (6CMO, 9KHH: the annotated
 # retinal and norrin are not there; 9VPM, 9WEY: none annotated).
 CURATED_APO_STRUCTURES.update({"6CMO","9KHH","9VPM","9WEY"})
 CURATED_NON_LIGAND_STRUCTURES={"8G94"}
@@ -43,7 +43,7 @@ CURATED_NON_LIGAND_STRUCTURES={"8G94"}
 # lists as apo. What they are is kept as a structure note (CURATED_STRUCTURE_NOTES).
 # 8XXV and 9IYB were in this list until November 2026. Their coordinates hold indomethacin (IMN)
 # and PGD2 (PG2) beside the phosphatidylinositol, so they are not apo. The 8XXV phosphatidylinositol,
-# which GPCRdb lists as a PAM, is counted as one (owner decision D3, 2026-11-02); 9IYB's is not
+# which GPCRdb lists as a PAM, is counted as one; 9IYB's is not
 # annotated by GPCRdb and stays a membrane lipid.
 REVIEW_APO={"8XXU","4J4Q","4PXF","5TE3","5WKT","6NWE","4X1H"}
 CURATED_APO_STRUCTURES.update(REVIEW_APO)
@@ -156,7 +156,7 @@ CURATED_STRUCTURE_NOTES={
                "değişmez. Buradaki yapısal durum geometriden hesaplanır ve aktif okunur; yazarlar ise inaktif bazal "
                "durumdan söz eder. Hesaplanan değer korunmuş, fark not edilmiştir."},
 }
-# Audit of 2026-11-02 (owner decisions D1-D3). D1: structures whose title names a ligand that is
+# Audit of 2026-11-02. D1: structures whose title names a ligand that is
 # not modelled; apo status is coordinate-based, and the note says what the title and the source say.
 def _not_modelled(lig_en, lig_tr, src_en, src_tr):
     return {"en":f"Apo by coordinates: the title names {lig_en}, which is not modelled in the deposited "
@@ -238,7 +238,7 @@ _AT2_NOTE={"en":"The authors describe this compound only as a ligand, with no fu
 for _at2 in ("5UNF","5UNG","5UNH"):
     CURATED_STRUCTURE_NOTES[_at2]=_AT2_NOTE
 # 8WRZ: GPCRdb lists V2Rpp as an agonist. It is in the coordinates (chain V), bound to beta-arrestin 1
-# and not to the receptor, so it has no receptor contacts to show (owner review, 2026-11-21).
+# and not to the receptor, so it has no receptor contacts to show.
 CURATED_STRUCTURE_NOTES["8WRZ"]={
   "en":"V2Rpp, the phosphorylated C-terminal tail of the vasopressin V2 receptor (chain V), is modelled bound "
        "to beta-arrestin 1, not to this receptor. The source lists it as an agonist; it has no receptor "
@@ -246,7 +246,7 @@ CURATED_STRUCTURE_NOTES["8WRZ"]={
   "tr":"Vazopresin V2 reseptörünün fosforlanmış C-ucu kuyruğu V2Rpp (V zinciri) bu reseptöre değil, "
        "beta-arrestin 1'e bağlı modellenmiştir. Kaynak onu agonist olarak listeler; reseptörle teması "
        "olmadığı için ligand olarak çizilmez.",
-  # Shown as a plain note, not a curation note (owner, 2026-11-21).
+  # Shown as a plain note, not a curation note.
   "label":"note"}
 # Role and binding mode per ligand entity, where the source's orthosteric label does not describe
 # the site the ligand is in. CURATED_STRUCTURE_LIGANDS cannot do this: it applies to every
@@ -254,7 +254,7 @@ CURATED_STRUCTURE_NOTES["8WRZ"]={
 _ALLO="pharmacological_allosteric_ligand"; _BITOPIC="pharmacological_bitopic_ligand"
 CURATED_LIGAND_ROLES={
   # The AT118-L nanobody of 8TH4, shown like the AT118-H nanobody of 8TH3; GPCRdb gives Antagonist
-  # (owner decision D3, 2026-11-02).
+  #.
   "8TH4:LE:poly:unmatched:1":("pharmacological_allosteric_ligand","Antagonist"),
   "8HNN:LE:np:43I":(_ALLO,None), "5O9H:LE:np:9P2":(_ALLO,None), "9K1C:LE:np:HXA":(_ALLO,None),
   "8TB7:LE:np:ZOB":(_ALLO,None), "8IKG:LE:np:Q2B":(_ALLO,None), "8IKH:LE:np:Q2L":(_ALLO,None),
@@ -306,7 +306,7 @@ _RET=ROOT/"config/retinal_isomers.json"
 MEASURED_LIGAND_NAMES={k:v["name"] for k,v in
     (json.loads(_RET.read_text(encoding="utf-8"))["ligands"].items() if _RET.exists() else [])}
 # GPCRdb names the GPR52 agonist with its citation, "derivative 17 [Nakahata et al., 2018]"; the
-# atlas shows the compound name only (owner review, 2026-11-29).
+# atlas shows the compound name only.
 MEASURED_LIGAND_NAMES.update({lid:"derivative 17" for lid in ("6LI0:LE:np:EN6","8HMP:LE:np:EN6",
                                                               "9IJR:LE:np:EN6")})
 CURATED_OBSERVED_LIGANDS={"9D3E:LE:np:A1A1W","9D3E:LE:np:EBX",
@@ -410,20 +410,20 @@ CURATED_STRUCTURE_LIGANDS={
 }
 CURATED_SITE_CLASSES={
   "8TH4:LE:poly:unmatched:1":"extracellular_allosteric_pocket",
-  # RCSB-only structures, owner review 2026-11-30: the 9Q0F allosteric modulator sits on the
+  # RCSB-only structures: the 9Q0F allosteric modulator sits on the
   # lipid-facing surface (TRV023 in the orthosteric pocket keeps the peptide class); in 9U7L the
   # agonist 9GF is in the orthosteric pocket and A1EOL at the extracellular entrance.
   "9Q0F:LE:np:A1CNF":"lipid_facing_site",
   "9U7L:LE:np:9GF":"canonical_7tm_pocket", "9U7L:LE:np:A1EOL":"extracellular_allosteric_pocket",
-  # Owner review, 2026-11-30: the azomorphines in the orthosteric pocket; the D1 UNC compounds at the
+  # The azomorphines in the orthosteric pocket; the D1 UNC compounds at the
   # upper TM1/TM2/TM7 vestibule; AB13-46A bitopic; BI-6229 (CID16020046) orthosteric. 21LT calcium
   # stays unresolved, as in the other MC4R structures.
   "9YH3:LE:np:A1BK1":"canonical_7tm_pocket", "9YH4:LE:np:A1BK1":"canonical_7tm_pocket",
   "9WG0:LE:np:A1EWL":"extracellular_allosteric_pocket", "9WG6:LE:np:A1EWF":"extracellular_allosteric_pocket",
   "31BG:LE:np:A1J83":"bitopic_or_multi_region_site", "9TC9:LE:np:A1JU1":"canonical_7tm_pocket",
   # The other RCSB-only small molecules, placed by their contacts against ligands of known site in the
-  # same receptor (Jaccard 0.74-1.00) and confirmed by the owner, 2026-11-30; 10JB PSB-16671 and the
-  # D1 BMS-A1 copies (TM1/TM7/H8) on the lipid-facing surface by the owner's review.
+  # same receptor (Jaccard 0.74-1.00) and checked against the coordinates; 10JB PSB-16671 and the
+  # D1 BMS-A1 copies (TM1/TM7/H8) on the lipid-facing surface.
   "10JA:LE:np:A1C5N":"canonical_7tm_pocket",
   "10JB:LE:np:A1C5N":"canonical_7tm_pocket",
   "10JB:LE:np:A1C5O":"lipid_facing_site",
@@ -574,7 +574,7 @@ CURATED_SITE_CLASSES={
   "5TZY:LE:np:MK6":"bitopic_or_multi_region_site",                # as 5TZR
   "8EJC:LE:np:2YB":"bitopic_or_multi_region_site", "8EJK:LE:np:2YB":"bitopic_or_multi_region_site",  # as 4PHU
   "8HQM:LE:np:140":"extended_orthosteric_pocket", "8HVI:LE:np:NFI":"extended_orthosteric_pocket",
-  # Owner review of the open site-class items, 2026-11-29, against the deposited coordinates. The
+  # Site classes checked against the deposited coordinates. The
   # 5-HT1A PtdIns4P lies on the inner leaflet, its phosphates reaching the G-protein interface; the
   # opioid, CB1, S1P3, GPR3, FFAR2 and beta2 modulators sit on the lipid face of TM2-TM3-TM4 (8Y72 and
   # 9BUY were intracellular_allosteric_pocket, 8HNN other_site, until this review); xanomeline's second

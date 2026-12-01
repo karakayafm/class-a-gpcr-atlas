@@ -38,8 +38,8 @@ def main() -> int:
     univ = {u["review_item_id"]: u for u in rd(P4 / "canonical_review_universe.jsonl")}
     open_ids = [r["review_item_id"] for r in
                 csv.DictReader((ROOT / "curation/review_items.csv").open(encoding="utf-8"))]
-    # Items the project owner has decided (config/phase5/resolved_review_items.json) are no longer
-    # open: they neither block an observation nor count as awaiting review (owner, 2026-11-30).
+    # Items decided (config/phase5/resolved_review_items.json) are no longer
+    # open: they neither block an observation nor count as awaiting review.
     RESOLVED = set(json.loads((ROOT / "config/phase5/resolved_review_items.json")
                               .read_text(encoding="utf-8"))["review_item_ids"])
     open_ids = [i for i in open_ids if i not in RESOLVED]
@@ -97,7 +97,7 @@ def main() -> int:
                      if u["beta_status"] == "removed_zero_denominator"
                      and u["beta_eligible_observations_total"] != 0]
     check("B", "unit_removed_only_when_denominator_zero", not wrong_removal, wrong_removal[:3])
-    # With no open item (every item decided by the owner) both are zero, which is the same claim.
+    # With no open item (every item decided) both are zero, which is the same claim.
     _gated = summ["units_removed"] + summ["units_modified"]
     _coarse = summ["coarse_pdb_join_would_have_touched_units"]
     check("B", "forbidden_blanket_rule_not_applied",

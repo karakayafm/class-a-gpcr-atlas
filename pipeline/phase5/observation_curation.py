@@ -49,8 +49,7 @@ STRUCTURE_CURATION_TARGETS: dict[str, frozenset[str]] = {pid: frozenset(ids) for
     # ADDED_OBSERVATIONS.
     "7XBX": ("7XBX:LE:poly:unmatched:0",),
     "8U1U": ("8U1U:LE:poly:unmatched:0",),
-    # Chemokine–CCR5 fusions, shown as tethered segments like 7XBX and 8U1U (owner decision
-    # D2, 2026-11-02); they were confirmed_apo until then.
+    # Chemokine–CCR5 fusions, shown as tethered segments like 7XBX and 8U1U.
     "7F1Q": ("7F1Q:LE:poly:unmatched:0",),
     "7F1R": ("7F1R:LE:poly:unmatched:0",),
     "7F1T": ("7F1T:LE:poly:unmatched:0",),
@@ -131,7 +130,7 @@ ADDED_OBSERVATIONS: list[dict] = [
                    "biological_type": "protein", "manual_review_status": "completed",
                    "source_annotations": {"gpcrdb_ligand": {"name": "AT118-H Nanobody"}}}},
     # Deposited peptide antagonists GPCRdb does not annotate, so these structures read unresolved
-    # with no ligand (owner review, 2026-11-28). Drawn through CHAIN_LIGANDS below; the name is the
+    # with no ligand. Drawn through CHAIN_LIGANDS below; the name is the
     # deposited entity's.
     *({"pdb_id": pid, "structure_ligand_id": f"{pid}:LE:poly:{ent}::{ri}",
        "candidate": {"ligand_entity_id": f"{pid}:LE:poly:{ent}", "entity_form": "polymer_chain",
@@ -146,7 +145,7 @@ ADDED_OBSERVATIONS: list[dict] = [
     # GPR101: AA-14 in its second pocket (R602, ECL1 and the top of TM3), one observation of its own
     # beside the main side pocket (R601). Both have cryo-EM density at the same contour, and W441A
     # (main) and N100A (second) each lower AA-14's cAMP potency; together they abolish the response
-    # (Yang et al., Nat Chem Biol 2024, doi:10.1038/s41589-023-01456-6; owner review, 2026-11-29).
+    # (Yang et al., Nat Chem Biol 2024, doi:10.1038/s41589-023-01456-6).
     *({"pdb_id": pid, "structure_ligand_id": f"{pid}:LE:np:U7D:ecl1::{ri}",
        "candidate": {"ligand_entity_id": f"{pid}:LE:np:U7D:ecl1", "entity_form": "nonpolymer_residue",
                      "entity_inventory_ids": [f"{pid}:EI:np:U7D:R:602:"],
@@ -159,13 +158,13 @@ ADDED_OBSERVATIONS: list[dict] = [
 
 # Observations that are not ligands, in structures that do hold one. 6MEO and 6MET: CD4 (ambiguous:0),
 # which GPCRdb added as an antagonist in November 2026; it is the HIV co-receptor bound by gp160,
-# not a pharmacological ligand of CCR5 (owner decision D3, 2026-11-02). The 8XXV
-# phosphatidylinositol was here until the same decision: GPCRdb lists it as a PAM, and the owner
-# chose to follow the source.
+# not a pharmacological ligand of CCR5. The 8XXV
+# phosphatidylinositol was here until the same decision: GPCRdb lists it as a PAM, and the atlas
+# follows the source.
 # 8XFP, 8XFS and 9KB8: the R-spondin-2 chains GPCRdb lists as agonists are not shown or counted in these
-# three LGR4 complexes (owner decision, 2026-11-22); 8XFT keeps its R-spondin-2.
+# three LGR4 complexes; 8XFT keeps its R-spondin-2.
 # 6CMO retinal and 9KHH norrin: GPCRdb annotates them, the deposited coordinates hold no retinal and
-# no norrin bound to the receptor, and the owner confirmed both structures apo (2026-11-28).
+# no norrin bound to the receptor, so both structures are apo.
 NON_LIGAND_OBSERVATIONS: frozenset[str] = frozenset({"6MEO:LE:poly:ambiguous:0",
                                                     "6MET:LE:poly:ambiguous:0",
                                                     "8XFP:LE:poly:4:1", "8XFS:LE:poly:4:0",
@@ -175,15 +174,15 @@ NON_LIGAND_OBSERVATIONS: frozenset[str] = frozenset({"6MEO:LE:poly:ambiguous:0",
 # Curator values laid over candidates the pipeline does produce.
 CANDIDATE_OVERRIDES: dict[str, dict] = {
     # Curator-confirmed deposited pN162 chain. GPCRdb labelled the structure apo in August 2026
-    # and gives Agonist since; the function follows the source (owner decision D3, 2026-11-02),
+    # and gives Agonist since; the function follows the source,
     # the role stays the curator's.
     "8QJ2:LE:poly:6": {"ligand_role": "pharmacological_co_ligand",
                        "binding_site_class": "extracellular_polymer_interface",
                        "manual_review_status": "completed"},
-    # 7UTZ Z41 was shown as a structural lipid; GPCRdb lists it as a PAM, and the owner chose to
-    # follow the source (D3, 2026-11-02). The name is the deposited component's: GPCRdb calls it
+    # 7UTZ Z41 was shown as a structural lipid; GPCRdb lists it as a PAM, and the atlas follows
+    # the source. The name is the deposited component's: GPCRdb calls it
     # DPPC, but Z41 is 1,2-dipalmitoylglycerol, not a phosphatidylcholine.
-    # The AT118-L nanobody of 8TH4, shown like the AT118-H nanobody of 8TH3 (D3, 2026-11-02);
+    # The AT118-L nanobody of 8TH4, shown like the AT118-H nanobody of 8TH3;
     # role, function and site class are in build_payloads CURATED_LIGAND_ROLES/CURATED_SITE_CLASSES.
     "8TH4:LE:poly:unmatched:1": {"entity_form": "polymer_chain", "entity_inventory_ids": ["8TH4:EI:poly:4"],
                                  "manual_review_status": "completed"},
@@ -193,8 +192,7 @@ CANDIDATE_OVERRIDES: dict[str, dict] = {
                            "name": "1,2-dipalmitoylglycerol (Z41; GPCRdb: DPPC)"}}},
 }
 
-# Deposited chains and residues the annotation names but the pipeline did not attach (owner review,
-# 2026-11-21). Three ways it failed: GPCRdb files the peptide as a small molecule with no component
+# Deposited chains and residues the annotation names but the pipeline did not attach. Three ways it failed: GPCRdb files the peptide as a small molecule with no component
 # id (3ZEV neurotensin, the melanocortin MSH peptides), so no polymer chain was looked for; two or
 # more chains were left unclassified and none was chosen (9WST DAMGO, 9YDQ DADLE); or the chain had
 # already been classed as an antibody, so an annotated nanobody or Fab found no candidate (3VG9,
@@ -209,7 +207,7 @@ CANDIDATE_OVERRIDES: dict[str, dict] = {
 # non-polymer), the receptor chain it is paired with, and the role, function and site class shown.
 # Peptides follow the polymer ligands already curated (7F6G, 7X1T): endogenous_polymer_ligand at the
 # extracellular polymer interface. Antibodies follow 8TH3 and the REGN7663 Fab: an allosteric
-# ligand, with GPCRdb's function (owner decision D3, 2026-11-02); the side is read from the receptor
+# ligand, with GPCRdb's function; the side is read from the receptor
 # segments each one contacts. Contacts are computed from the deposited coordinates (build_bundles).
 _PEP, _AL = "endogenous_polymer_ligand", "pharmacological_allosteric_ligand"
 _EXT, _INT = "extracellular_polymer_interface", "intracellular_allosteric_pocket"
@@ -381,7 +379,7 @@ CHAIN_LIGANDS: dict[str, dict] = {lid: e for lid, e in {
     "9M88:LE:np:5YM": dict(source="N-oleoylethanolamide", inventory=["9M88:EI:np:5YM:A:401:"], chain="A",
                            residue="401", receptor=("A", "1")),
     # Both AF64394 copies sit between the two GPR3 protomers and touch both (A410: 5 and 9 residues
-    # within 5 A of A and B; B401: 10 and 5), so both copies and both receptors are shown (owner, 2026-11-22).
+    # within 5 A of A and B; B401: 10 and 5), so both copies and both receptors are shown.
     "9M88:LE:np:A1EM2": dict(source="AF64394", inventory=["9M88:EI:np:A1EM2:A:410:", "9M88:EI:np:A1EM2:B:401:"],
                              chain="A", copies=[("A", "410"), ("B", "401")], receptor=("A", "1"),
                              receptors=[("A", "1"), ("B", "1")]),
@@ -437,7 +435,7 @@ CHAIN_LIGANDS: dict[str, dict] = {lid: e for lid, e in {
                              role=_PARTNER, mode="Not specified", site=_EXT),
     "9KB8:LE:poly:3:0": dict(source="ZNRF3", inventory=["9KB8:EI:poly:1"], chain="B", entity="1",
                              receptor=("A", "2"), role=_PARTNER, mode="Not specified", site=_EXT),
-    # Owner review of 2026-11-28. Peptide antagonists the source does not annotate (ADDED_OBSERVATIONS).
+    # Peptide antagonists the source does not annotate (ADDED_OBSERVATIONS).
     # 9UWI holds two receptor-peptide pairs; atosiban chain C is the copy in receptor A, D is in B.
     "9UVT:LE:poly:4": dict(source="Icatibant", inventory=["9UVT:EI:poly:4"], chain="B", entity="4",
                            receptor=("A", "3"), role=_PEP, mode="Antagonist", site=_EXT),
@@ -445,7 +443,7 @@ CHAIN_LIGANDS: dict[str, dict] = {lid: e for lid, e in {
                            receptor=("A", "2"), role=_PEP, mode="Antagonist", site=_EXT),
     "9UWI:LE:poly:2": dict(source="Atosiban", inventory=["9UWI:EI:poly:2"], chain="C", entity="2",
                            receptor=("A", "1"), role=_PEP, mode="Antagonist", site=_EXT),
-    # Oxytocin receptor nanobody complexes (RCSB-only; owner review 2026-11-30): the nanobody is the
+    # Oxytocin receptor nanobody complexes (RCSB-only): the nanobody is the
     # subject of the study and is shown as the ligand. Phase 2 had typed the chain as an antibody, so
     # no chain was found for it (9UTO Nb2B1 and 9UTP Nb2B11 are matched by the pipeline). Function
     # unknown: no role.
@@ -461,7 +459,7 @@ CHAIN_LIGANDS: dict[str, dict] = {lid: e for lid, e in {
     "9EAJ:LE:poly:unmatched:0": dict(source="Nanobody AT206", inventory=["9EAJ:EI:poly:1"], chains=["B"],
                                      receptor=("A", "1"), role="positive_allosteric_modulator", mode="PAM",
                                      site=_EXT),
-    # GPR101 AA-14 (owner review, 2026-11-29): the main side pocket (R601, W441 7x39 and V37 of TM1;
+    # GPR101 AA-14: the main side pocket (R601, W441 7x39 and V37 of TM1;
     # ECL2 fills the orthosteric pocket) and the second pocket at ECL1 (R602, ADDED_OBSERVATIONS).
     # 8W8S is the receptor-focused refinement of the 8W8R complex map.
     **{f"{pid}:LE:np:U7D": dict(source="AA-14", inventory=[f"{pid}:EI:np:U7D:R:601:"], chain="R", residue="601",

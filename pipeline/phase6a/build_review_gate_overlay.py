@@ -60,8 +60,8 @@ def main() -> int:
     UNIV = {u["review_item_id"]: u for u in rd(P4 / "canonical_review_universe.jsonl")}
     open_ids = [r["review_item_id"] for r in
                 csv.DictReader((ROOT / "curation/review_items.csv").open(encoding="utf-8"))]
-    # Items the project owner has decided (config/phase5/resolved_review_items.json) are no longer
-    # open: they neither block an observation nor count as awaiting review (owner, 2026-11-30).
+    # Items decided (config/phase5/resolved_review_items.json) are no longer
+    # open: they neither block an observation nor count as awaiting review.
     RESOLVED = set(json.loads((ROOT / "config/phase5/resolved_review_items.json")
                               .read_text(encoding="utf-8"))["review_item_ids"])
     open_ids = [i for i in open_ids if i not in RESOLVED]
@@ -263,7 +263,7 @@ def main() -> int:
                  "An annotated component absent from the coordinates contributes no contact row.")
         elif rid in RESOLVED:
             emit(rid, u, "RG-00", "no_current_aggregate_effect", "no_effect",
-                 "Decided by the project owner's review; the decision is applied in the curated "
+                 "Decided against the source records; the decision is applied in the curated "
                  "values, so the item no longer gates any pooled metric.")
         elif "mutation_mapping_unresolved" in its:
             emit(rid, u, "RG-11", "no_current_aggregate_effect", "no_effect",

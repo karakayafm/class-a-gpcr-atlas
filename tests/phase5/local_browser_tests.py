@@ -1027,7 +1027,7 @@ def main() -> int:
             js("(()=>{const s=document.getElementById('lang');s.value='%s';s.dispatchEvent(new Event('change'));return 1})()" % lang)
             c.goto(f"http://127.0.0.1:{PORT}/#view=guide")
             ok = wait("document.body.innerText.includes('%s')" % title, 80)
-            # The method-agreement figure (99.9%) left the guide in the owner's copy review; it explains
+            # The method-agreement figure (99.9%) left the guide; it explains
             # the fit, the RMSD and the displacement colouring instead.
             check(g, f"the guide explains superposition ({lang})", bool(ok) and
                   "RMSD" in (js("document.body.innerText") or "") and "Cα" in (js("document.body.innerText") or ""))
