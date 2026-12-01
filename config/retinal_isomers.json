@@ -1,0 +1,603 @@
+{
+ "bonds": {
+  "C11": [
+   "C10",
+   "C11",
+   "C12",
+   "C13"
+  ],
+  "C13": [
+   "C12",
+   "C13",
+   "C14",
+   "C15"
+  ],
+  "C7": [
+   "C6",
+   "C7",
+   "C8",
+   "C9"
+  ],
+  "C9": [
+   "C8",
+   "C9",
+   "C10",
+   "C11"
+  ]
+ },
+ "description": "Retinal isomer of each RET ligand, measured from the deposited coordinates (curation/retinal_isomers/measure_retinal.py). A polyene double bond is cis when its dihedral is below 90 degrees.",
+ "ligands": {
+  "1F88:LE:np:RET": {
+   "dihedrals": {
+    "C11": -0.7,
+    "C13": 179.4,
+    "C7": 179.6,
+    "C9": 179.3
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:977"
+  },
+  "1GZM:LE:np:RET": {
+   "dihedrals": {
+    "C11": -11.6,
+    "C13": 176.3,
+    "C7": -179.1,
+    "C9": 179.1
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1332"
+  },
+  "1HZX:LE:np:RET": {
+   "dihedrals": {
+    "C11": 7.9,
+    "C13": -144.2,
+    "C7": 169.2,
+    "C9": 176.4
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1296"
+  },
+  "1L9H:LE:np:RET": {
+   "dihedrals": {
+    "C11": -0.0,
+    "C13": 172.1,
+    "C7": -172.9,
+    "C9": 179.8
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1296"
+  },
+  "1U19:LE:np:RET": {
+   "dihedrals": {
+    "C11": -40.8,
+    "C13": 170.9,
+    "C7": -174.8,
+    "C9": -176.0
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1296"
+  },
+  "2G87:LE:np:RET": {
+   "dihedrals": {
+    "C11": -155.8,
+    "C13": -167.7,
+    "C7": -154.7,
+    "C9": -154.2
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:1296"
+  },
+  "2HPY:LE:np:RET": {
+   "dihedrals": {
+    "C11": -157.7,
+    "C13": -176.4,
+    "C7": -177.9,
+    "C9": -161.5
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:1296"
+  },
+  "2I35:LE:np:RET": {
+   "dihedrals": {
+    "C11": -0.9,
+    "C13": 179.7,
+    "C7": -179.4,
+    "C9": -179.5
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1332"
+  },
+  "2J4Y:LE:np:RET": {
+   "dihedrals": {
+    "C11": 2.4,
+    "C13": -179.6,
+    "C7": -175.6,
+    "C9": -178.0
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1296"
+  },
+  "2PED:LE:np:RET": {
+   "dihedrals": {
+    "C11": 166.9,
+    "C13": 171.5,
+    "C7": 178.9,
+    "C9": -12.3
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (9-cis)",
+   "ret_copy": "A:1296"
+  },
+  "2X72:LE:np:RET": {
+   "dihedrals": {
+    "C11": 175.5,
+    "C13": -176.8,
+    "C7": 177.1,
+    "C9": 170.5
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:410"
+  },
+  "2Z73:LE:np:RET": {
+   "dihedrals": {
+    "C11": -6.8,
+    "C13": 179.2,
+    "C7": 176.2,
+    "C9": 176.6
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1000"
+  },
+  "2ZIY:LE:np:RET": {
+   "dihedrals": {
+    "C11": 5.1,
+    "C13": -177.6,
+    "C7": -179.8,
+    "C9": -171.7
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:380"
+  },
+  "3AYM:LE:np:RET": {
+   "dihedrals": {
+    "C11": -159.8,
+    "C13": -176.0,
+    "C7": -163.3,
+    "C9": -162.8
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:1000"
+  },
+  "3AYN:LE:np:RET": {
+   "dihedrals": {
+    "C11": 176.9,
+    "C13": 179.9,
+    "C7": 177.6,
+    "C9": -2.7
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (9-cis)",
+   "ret_copy": "A:1000"
+  },
+  "3C9L:LE:np:RET": {
+   "dihedrals": {
+    "C11": -2.5,
+    "C13": 178.7,
+    "C7": -180.0,
+    "C9": 179.4
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1332"
+  },
+  "3C9M:LE:np:RET": {
+   "dihedrals": {
+    "C11": 1.0,
+    "C13": -178.9,
+    "C7": -179.9,
+    "C9": -179.4
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1332"
+  },
+  "3OAX:LE:np:RET": {
+   "dihedrals": {
+    "C11": -39.3,
+    "C13": 172.1,
+    "C7": -165.8,
+    "C9": 176.9
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1296"
+  },
+  "3PQR:LE:np:RET": {
+   "dihedrals": {
+    "C11": 178.1,
+    "C13": 179.1,
+    "C7": 179.3,
+    "C9": 178.9
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:401"
+  },
+  "3PXO:LE:np:RET": {
+   "dihedrals": {
+    "C11": 179.4,
+    "C13": -179.9,
+    "C7": 180.0,
+    "C9": 180.0
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:801"
+  },
+  "4A4M:LE:np:RET": {
+   "dihedrals": {
+    "C11": 161.0,
+    "C13": 162.6,
+    "C7": 143.7,
+    "C9": 176.3
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:401"
+  },
+  "4WW3:LE:np:RET": {
+   "dihedrals": {
+    "C11": 169.4,
+    "C13": 179.7,
+    "C7": 174.8,
+    "C9": 176.7
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:401"
+  },
+  "5DYS:LE:np:RET": {
+   "dihedrals": {
+    "C11": 176.2,
+    "C13": 169.5,
+    "C7": 175.6,
+    "C9": 165.1
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:401"
+  },
+  "5EN0:LE:np:RET": {
+   "dihedrals": {
+    "C11": 166.6,
+    "C13": 177.7,
+    "C7": 173.1,
+    "C9": 170.2
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:401"
+  },
+  "6FUF:LE:np:RET": {
+   "dihedrals": {
+    "C11": 177.6,
+    "C13": 160.8,
+    "C7": 178.6,
+    "C9": 168.4
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:401"
+  },
+  "6I9K:LE:np:RET": {
+   "dihedrals": {
+    "C11": 179.8,
+    "C13": 178.8,
+    "C7": -176.2,
+    "C9": -46.7
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (9-cis)",
+   "ret_copy": "A:401"
+  },
+  "6OY9:LE:np:RET": {
+   "dihedrals": {
+    "C11": 179.7,
+    "C13": -179.9,
+    "C7": -179.6,
+    "C9": -179.9
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "6OYA:LE:np:RET": {
+   "dihedrals": {
+    "C11": -179.3,
+    "C13": 179.1,
+    "C7": 178.9,
+    "C9": 176.8
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "6QNO:LE:np:RET": {
+   "dihedrals": {
+    "C11": 179.9,
+    "C13": -179.9,
+    "C7": 179.4,
+    "C9": 179.6
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "7MT8:LE:np:RET": {
+   "dihedrals": {
+    "C11": 173.4,
+    "C13": 172.6,
+    "C7": 176.9,
+    "C9": 173.5
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "7MT9:LE:np:RET": {
+   "dihedrals": {
+    "C11": 173.6,
+    "C13": 173.9,
+    "C7": 177.1,
+    "C9": 172.9
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "7MTA:LE:np:RET": {
+   "dihedrals": {
+    "C11": 174.2,
+    "C13": 173.6,
+    "C7": 177.4,
+    "C9": 174.5
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "7MTB:LE:np:RET": {
+   "dihedrals": {
+    "C11": 172.7,
+    "C13": 174.5,
+    "C7": 178.3,
+    "C9": 173.3
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "7ZBC:LE:np:RET": {
+   "dihedrals": {
+    "C11": -6.0,
+    "C13": 177.5,
+    "C7": 178.2,
+    "C9": 177.5
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:402"
+  },
+  "7ZBE:LE:np:RET": {
+   "dihedrals": {
+    "C11": -7.8,
+    "C13": 177.4,
+    "C7": 177.7,
+    "C9": 178.0
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:402"
+  },
+  "8A6C:LE:np:RET": {
+   "dihedrals": {
+    "C11": -165.7,
+    "C13": -178.0,
+    "C7": -158.8,
+    "C9": -129.5
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:402"
+  },
+  "8A6D:LE:np:RET": {
+   "dihedrals": {
+    "C11": -163.2,
+    "C13": -168.5,
+    "C7": -163.9,
+    "C9": -123.3
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:402"
+  },
+  "8A6E:LE:np:RET": {
+   "dihedrals": {
+    "C11": -157.0,
+    "C13": -178.0,
+    "C7": -154.8,
+    "C9": -138.3
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "A:801"
+  },
+  "8FCZ:LE:np:RET": {
+   "dihedrals": {
+    "C11": -8.5,
+    "C13": -179.4,
+    "C7": 152.5,
+    "C9": 178.5
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:401"
+  },
+  "8IU2:LE:np:RET": {
+   "dihedrals": {
+    "C11": 170.7,
+    "C13": -170.8,
+    "C7": -171.3,
+    "C9": 158.8
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "8Y01:LE:np:RET": {
+   "dihedrals": {
+    "C11": -174.7,
+    "C13": 165.2,
+    "C7": 169.4,
+    "C9": 155.3
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "8Y02:LE:np:RET": {
+   "dihedrals": {
+    "C11": 172.1,
+    "C13": 175.8,
+    "C7": 172.3,
+    "C9": 170.0
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "9EPR:LE:np:RET": {
+   "dihedrals": {
+    "C11": -173.5,
+    "C13": 175.8,
+    "C7": 179.5,
+    "C9": 166.0
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "9I3T:LE:np:RET": {
+   "dihedrals": {
+    "C11": -5.1,
+    "C13": -134.8,
+    "C7": 165.0,
+    "C9": 178.0
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1101"
+  },
+  "9IBW:LE:np:RET": {
+   "dihedrals": {
+    "C11": -1.5,
+    "C13": -166.6,
+    "C7": -179.2,
+    "C9": 178.0
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1101"
+  },
+  "9NYX:LE:np:RET": {
+   "dihedrals": {
+    "C11": 179.9,
+    "C13": -155.6,
+    "C7": -179.6,
+    "C9": 0.2
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (9-cis)",
+   "ret_copy": "B:801"
+  },
+  "9QP4:LE:np:RET": {
+   "dihedrals": {
+    "C11": -10.5,
+    "C13": -172.9,
+    "C7": -179.0,
+    "C9": -162.1
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:1101"
+  },
+  "9UPM:LE:np:RET": {
+   "dihedrals": {
+    "C11": -171.3,
+    "C13": -173.8,
+    "C7": -170.7,
+    "C9": -6.7
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (9-cis)",
+   "ret_copy": "A:500"
+  },
+  "9UPN:LE:np:RET": {
+   "dihedrals": {
+    "C11": -8.2,
+    "C13": -173.8,
+    "C7": -159.6,
+    "C9": -165.8
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:500"
+  },
+  "9UPO:LE:np:RET": {
+   "dihedrals": {
+    "C11": -33.0,
+    "C13": -174.3,
+    "C7": -163.4,
+    "C9": -167.2
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (11-cis)",
+   "ret_copy": "A:500"
+  },
+  "9YDA:LE:np:RET": {
+   "dihedrals": {
+    "C11": 177.2,
+    "C13": 179.3,
+    "C7": 178.0,
+    "C9": 176.3
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  },
+  "9YGZ:LE:np:RET": {
+   "dihedrals": {
+    "C11": 176.2,
+    "C13": 178.8,
+    "C7": 176.5,
+    "C9": 174.2
+   },
+   "gpcrdb_name": "all-<i>trans</i>-retinal",
+   "name": "Retinal (all-trans)",
+   "ret_copy": "R:401"
+  }
+ }
+}

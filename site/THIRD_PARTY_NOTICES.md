@@ -8,8 +8,8 @@ corresponding licence requires it.
 This file covers **software only**. Data sources and their licences are listed separately in the
 application's reference panel and in `reports/phase6a/DATA_DISTRIBUTION_MATRIX.csv`.
 
-The licence of this project's own code and output is **not stated here because it is not yet
-decided** - see `governance/DEFERRED_DECISIONS.md` DD-12.
+The licence of this project's own code and output is stated in `LICENSE`, `LICENSE-DATA` and
+`LICENSE-NOTICE.md`.
 
 ---
 
@@ -151,8 +151,7 @@ Version: 1.0.0 - Build: 268 (2012/11/29 05:48 PM)
 inline notice above is therefore the only first-party licence statement this project has for
 this component, and it is reproduced rather than substituted with a generic MIT text - writing
 out a licence body the upstream project did not publish at the location checked would be
-inventing a document. Resolving this is listed as an open item in
-`reports/phase6a/THIRD_PARTY_NOTICE_AUDIT.md`.
+inventing a document. Resolving this is an open item.
 
 ## Kdtree (bundled inside `ngl.js`)
 

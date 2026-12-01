@@ -1,4 +1,29 @@
 {
+ "a0a1s3wms4_erieu": {
+  "class": null,
+  "determines_panel": false,
+  "note": "UniProt: G protein gamma subunit (GNG2), hedgehog (Erinaceus europaeus), unreviewed TrEMBL entry; does not determine a panel.",
+  "role": "g_beta_gamma_subunit",
+  "uniprot": "A0A1S3WMS4",
+  "verified": "2026-11-01"
+ },
+ "a0a9x9za26_rat": {
+  "class": null,
+  "determines_panel": false,
+  "note": "UniProt: G protein gamma subunit, rat, unreviewed TrEMBL entry without a gene name; does not determine a panel.",
+  "role": "g_beta_gamma_subunit",
+  "uniprot": "A0A9X9ZA26",
+  "verified": "2026-11-01"
+ },
+ "arrb1_bovin": {
+  "class": "arrestin",
+  "determines_panel": true,
+  "display": "β-arrestin-1",
+  "note": "UniProt: beta-arrestin-1 (ARRB1), bovine.",
+  "role": "arrestin",
+  "uniprot": "P17870",
+  "verified": "2026-11-01"
+ },
  "arrb1_human": {
   "class": "arrestin",
   "determines_panel": true,
@@ -16,6 +41,24 @@
   "role": "arrestin",
   "uniprot": "P29066",
   "verified": "2026-08-08"
+ },
+ "arrb2_human": {
+  "class": "arrestin",
+  "determines_panel": true,
+  "display": "β-arrestin-2",
+  "note": "UniProt: beta-arrestin-2 (ARRB2), human.",
+  "role": "arrestin",
+  "uniprot": "P32121",
+  "verified": "2026-11-01"
+ },
+ "arrs_bovin": {
+  "class": "arrestin",
+  "determines_panel": true,
+  "display": null,
+  "note": "UniProt: S-arrestin/visual arrestin (SAG), bovine.",
+  "role": "arrestin",
+  "uniprot": "P08168",
+  "verified": "2026-11-01"
  },
  "arrs_mouse": {
   "class": "arrestin",
@@ -126,6 +169,15 @@
   "uniprot": "Q14344",
   "verified": "2026-08-08"
  },
+ "gna15_human": {
+  "class": "Gq/11",
+  "determines_panel": true,
+  "display": "Gα15",
+  "note": "UniProt: G alpha-15 (GNA15), human; Gq/11 family. In 8HJ0 and 8HJ2 the RCSB chain carries GNAS (P63092): a chimeric construct GPCRdb names by its coupling.",
+  "role": "g_alpha_subunit",
+  "uniprot": "P30679",
+  "verified": "2026-11-01"
+ },
  "gnai1_bovin": {
   "class": "Gi/o",
   "determines_panel": true,
@@ -152,6 +204,15 @@
   "role": "g_alpha_subunit",
   "uniprot": "B2RSH2",
   "verified": "2026-08-08"
+ },
+ "gnai1_rat": {
+  "class": "Gi/o",
+  "determines_panel": true,
+  "display": "Gαi1",
+  "note": "UniProt: G alpha-i1 (Gnai1), rat.",
+  "role": "g_alpha_subunit",
+  "uniprot": "P10824",
+  "verified": "2026-11-01"
  },
  "gnai2_human": {
   "class": "Gi/o",
@@ -198,6 +259,24 @@
   "uniprot": "P50148",
   "verified": "2026-08-08"
  },
+ "gnaq_mouse": {
+  "class": "Gq/11",
+  "determines_panel": true,
+  "display": "Gαq",
+  "note": "UniProt: G alpha-q (Gnaq), mouse.",
+  "role": "g_alpha_subunit",
+  "uniprot": "P21279",
+  "verified": "2026-11-01"
+ },
+ "gnaq_rat": {
+  "class": "Gq/11",
+  "determines_panel": true,
+  "display": "Gαq",
+  "note": "UniProt: G alpha-q (Gnaq), rat. In 9UST the RCSB chain has no UniProt mapping ('Gq protein alpha subunit').",
+  "role": "g_alpha_subunit",
+  "uniprot": "P82471",
+  "verified": "2026-11-01"
+ },
  "gnas2_bovin": {
   "class": "Gs",
   "determines_panel": true,
@@ -215,6 +294,15 @@
   "role": "g_alpha_subunit",
   "uniprot": "P63092",
   "verified": "2026-08-08"
+ },
+ "gnas2_rat": {
+  "class": "Gs",
+  "determines_panel": true,
+  "display": "Gαs",
+  "note": "UniProt: G alpha-s short isoform (Gnas), rat.",
+  "role": "g_alpha_subunit",
+  "uniprot": "P63095",
+  "verified": "2026-11-01"
  },
  "gnat1_bovin": {
   "class": "Gi/o",

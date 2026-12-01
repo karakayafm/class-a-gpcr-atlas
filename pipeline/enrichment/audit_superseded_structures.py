@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import urllib.request
 from pathlib import Path
@@ -38,6 +39,10 @@ def main() -> int:
                         help="refresh the official RCSB removed list and matching details")
     args = parser.parse_args()
     universe = json.loads(UNIVERSE.read_text(encoding="utf-8"))["structures"]
+    # What the last audit recorded, read before it is overwritten: a structure it listed is
+    # expected again unless it has since left the universe.
+    previous = (json.loads(OUTPUT.read_text(encoding="utf-8")).get("structures", {})
+                if OUTPUT.exists() else {})
     atlas_ids = {row["pdb_id"].upper() for row in universe}
     removed = set(load_or_fetch(LIST_URL, CACHE / "removed_entry_ids.json", args.refresh))
     intersection = sorted(atlas_ids & {value.upper() for value in removed})
@@ -56,7 +61,8 @@ def main() -> int:
             "source": DETAIL_URL.format(id=pdb_id.lower()),
         }
     output = {
-        "checked": "2026-08-08",
+        "checked": dt.datetime.fromtimestamp((CACHE / "removed_entry_ids.json").stat().st_mtime,
+                                             dt.timezone.utc).date().isoformat(),
         "removed_list_source": LIST_URL,
         "removed_list_count": len(removed),
         "atlas_structure_count": len(atlas_ids),
@@ -66,12 +72,14 @@ def main() -> int:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
                       encoding="utf-8")
-    declared = {"7XOX", "8ZFJ"}
+    declared = set(previous) & atlas_ids
+    left_universe = sorted(set(previous) - atlas_ids)
     new_matches = sorted(set(intersection) - declared)
     missing_declared = sorted(declared - set(intersection))
     print(json.dumps({"removed": len(removed), "atlas": len(atlas_ids),
                       "intersection": intersection, "new_matches": new_matches,
-                      "missing_declared": missing_declared}, indent=2))
+                      "missing_declared": missing_declared,
+                      "left_universe": left_universe}, indent=2))
     if new_matches:
         print("WARNING: new removed atlas structures require curation: " + ", ".join(new_matches))
         return 2

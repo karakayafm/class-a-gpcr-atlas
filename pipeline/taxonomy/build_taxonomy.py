@@ -10,6 +10,7 @@ slugs and entry names) and project-generated stable slugs.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -22,6 +23,9 @@ import json                                                        # noqa: E402
 
 CFG = json.loads((ROOT / "config/source_endpoints.json").read_text(encoding="utf-8"))
 G = CFG["gpcrdb"]
+
+
+SLUG = re.compile(r"\d{3}(_\d{3})*")
 
 
 def stable_slug(source_slug: str) -> str:
@@ -76,8 +80,24 @@ def main() -> int:
 
         prots = f.get_json(base + G["endpoints"]["proteins_in_family"].format(slug=m_slug),
                            f"proteins_{m_slug}") or []
+        # A protein's family path used to come in its own "family" field (001_001_001_001).
+        # GPCRdb now puts the receptor family's name there, so the path is taken from the
+        # receptor-level node each protein is listed under, which the API still gives by slug.
+        leaf_of = {}
+        if prots and not SLUG.fullmatch(str(prots[0].get("family") or "")):
+            desc = f.get_json(base + G["endpoints"]["protein_family_descendants"].format(slug=m_slug),
+                              f"descendants_{m_slug}") or []
+            for leaf in sorted(d["slug"] for d in desc if d["slug"].count("_") == 3):
+                for q in f.get_json(base + G["endpoints"]["proteins_in_family"].format(slug=leaf),
+                                    f"proteins_{leaf}") or []:
+                    leaf_of[q["entry_name"]] = leaf
+            missing = sorted({q["entry_name"] for q in prots} - leaf_of.keys())
+            if missing:
+                print(f"FATAL: {len(missing)} {m_slug} proteins under no receptor-level node, "
+                      f"e.g. {missing[:5]}", file=sys.stderr)
+                return 2
         for p in prots:
-            fam = str(p.get("family") or "")
+            fam = leaf_of.get(p.get("entry_name")) or str(p.get("family") or "")
             parts = fam.split("_")
             rf = "_".join(parts[:3]) if len(parts) >= 3 else None
             receptors.append({
@@ -104,7 +124,10 @@ def main() -> int:
                    "class_slug": class_slug, "class_name": class_name,
                    "release_or_version": None,
                    "release_note": "The GPCRdb service endpoints used here expose no numeric release; the retrieval timestamp is the version anchor.",
-                   "retrieved_at": utc_now(),
+                   # When the responses were retrieved, not when this run read them: the latest
+                   # retrieval among the records (cache hits carry their file's date).
+                   "retrieved_at": max((r["retrieval_timestamp"] for r in f.provenance
+                                        if r.get("success")), default=None) or utc_now(),
                    "license": G["terms"], "license_page": G["license_page"]},
         "counts": {
             "major_families": sum(1 for n in nodes if n["level"] == "major_family"),

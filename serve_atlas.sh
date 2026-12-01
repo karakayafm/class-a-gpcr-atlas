@@ -21,4 +21,14 @@ else
 fi
 echo "Serving $ROOT on http://localhost:$PORT/$ENTRY"
 echo "Press Ctrl-C to stop."
-exec python3 -m http.server "$PORT" --directory "$ROOT"
+# No caching: a browser that kept last build's scripts would show behaviour the build no longer has
+# (a reader saw interactions on by default after they had been turned off).
+exec python3 - "$PORT" "$ROOT" <<'PY'
+import functools, http.server, sys
+class NoCache(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+port, root = int(sys.argv[1]), sys.argv[2]
+http.server.ThreadingHTTPServer(("", port), functools.partial(NoCache, directory=root)).serve_forever()
+PY

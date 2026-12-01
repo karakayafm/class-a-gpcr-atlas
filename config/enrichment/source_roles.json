@@ -77,7 +77,7 @@
    ],
    "label_en": "Chemical record cross-reference",
    "label_tr": "Kimyasal kayıt çapraz referansı",
-   "licence": "Contributor-specific; PubChem does not assert one blanket licence over all contributed content",
+   "licence": "Reuse terms can differ between PubChem records because content comes from many contributors. Check the source and licence shown on the linked PubChem record before redistributing its content.",
    "license_page": "https://pubchem.ncbi.nlm.nih.gov/docs/downloads",
    "role_en": "PubChem CID, name and structure-key verification",
    "role_tr": "PubChem CID, ad ve yapı anahtarı doğrulaması",

@@ -11,6 +11,32 @@ OUT = ROOT / "releases/phase6a"
 # Timestamped logs and per-run raw output are excluded from the deterministic hashes: they change
 # on every run without the science changing, which is exactly what the two-hash split exists for.
 VOLATILE = {"REAL_GPU_RAW_LOG.txt", "FIREFOX_RAW_LOG.txt"}
+# Read off the suites' own result files: the record used to restate them by hand and had drifted.
+SUITES = {"real_gpu": "real_gpu_results.json", "firefox": "firefox_results.json",
+          "chromium_regression": "chromium_rc_results.json",
+          "rc_integrity": "rc_integrity_results.json",
+          "accessibility_automated": "accessibility_results.json"}
+
+
+def validation_summary() -> dict:
+    out, total, failed = {}, 0, 0
+    for name, fname in SUITES.items():
+        d = json.loads((ROOT / "reports/phase6a" / fname).read_text(encoding="utf-8"))
+        n, f = d.get("total", d.get("checks")), d["failed"]
+        out[name] = f"{'PASSED' if f == 0 else 'FAILED'} ({n}/{f})"
+        total, failed = total + n, failed + f
+    return {**out, "total_checks": total, "total_failed": failed}
+
+
+def review_item_count() -> int:
+    with (ROOT / "curation/review_items.csv").open(encoding="utf-8") as fh:
+        return sum(1 for _ in fh) - 1
+
+
+def decided_count() -> int:
+    vdir = ROOT / "data/curation/validated"
+    return sum(len(json.loads(p.read_text(encoding="utf-8"))) for p in sorted(vdir.glob("*.json"))) \
+        if vdir.exists() else 0
 
 
 def sha(p: Path) -> str:
@@ -98,13 +124,10 @@ def main() -> int:
         "earlier_phase_hashes": earlier,
         "read_only_verification": {k: ro[k] for k in
                                    ("baseline_files", "modified", "deleted", "identical")},
-        "validation": {"real_gpu": "PASSED (61/0)", "firefox": "PASSED (30/0)",
-                       "chromium_regression": "PASSED (42/0)", "rc_integrity": "PASSED (45/0)",
-                       "accessibility_automated": "PASSED (67/0)",
-                       "total_checks": 245, "total_failed": 0},
+        "validation": validation_summary(),
         "release_gate": "BLOCKED",
         "blocking_gates": 7,
-        "human_curation": {"review_items": 189, "decided": 0,
+        "human_curation": {"review_items": review_item_count(), "decided": decided_count(),
                            "note": "The atlas ships automated adjudication only."},
         "not_performed": ["repository creation", "push", "GitHub Pages", "public release",
                           "archive upload", "DOI reservation or minting", "ORCID recording",

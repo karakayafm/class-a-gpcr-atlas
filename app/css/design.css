@@ -1,0 +1,141 @@
+/* The viewer's tool rail and floating palettes over the canvas; a lean side panel.
+   The rail reuses the canvas overlays' dark glass; palettes are drawn in the theme's own panel
+   colours (they hold the side panel's controls, which are styled for it). */
+
+.scene-menu { display:none !important; }
+
+/* ---------------------------------------------------------------- rail */
+.tp-rail { position:absolute; top:10px; left:10px; z-index:6; display:flex; flex-direction:column; gap:2px;
+  padding:4px; border-radius:10px; background:rgba(20,23,28,.88); border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 4px 14px rgba(0,0,0,.35); backdrop-filter:blur(3px); }
+.tp-tool { position:relative; width:54px; padding:6px 2px 4px; display:flex; flex-direction:column; align-items:center; gap:2px;
+  border:0; border-radius:7px; background:none; color:#e9edf2; cursor:pointer; font:inherit; }
+.tp-tool:hover { background:rgba(124,183,255,.16); }
+.tp-tool.is-open { background:rgba(124,183,255,.22); }
+.tp-tool.is-open::before { content:""; position:absolute; left:-4px; top:8px; bottom:8px; width:3px; border-radius:2px; background:#e0a10b; }
+.tp-tool.is-engaged { background:rgba(255,138,61,.22); color:#ffc49b; }
+.tp-tool.is-engaged::before { background:#ff8a3d; }
+.tp-tool:focus-visible { outline:2px solid #7cb7ff; outline-offset:-2px; }
+.tp-tool .cl-icon svg { width:20px; height:20px; stroke:currentColor; fill:currentColor; }
+.tp-tool .cl-icon svg [fill="none"] { fill:none; }
+.cl-icon { display:inline-flex; }
+.tp-tool-label { font-size:9.5px; letter-spacing:.02em; line-height:1.1; color:#c4ccd6; }
+.tp-tool.is-open .tp-tool-label { color:#fff; }
+.tp-sep { height:1px; margin:3px 6px; background:rgba(255,255,255,.14); }
+
+/* ---------------------------------------------------------------- palettes */
+.tp-layer { position:absolute; inset:0; z-index:5; pointer-events:none; overflow:hidden; }
+.tp-pal { position:absolute; width:250px; pointer-events:auto; display:flex; flex-direction:column;
+  max-height:calc(100% - 14px); background:var(--panel); color:var(--ink); border:1px solid var(--line);
+  border-radius:9px; box-shadow:0 10px 28px rgba(0,0,0,.42); font-size:12.5px; }
+.tp-pal.is-dragging { opacity:.92; box-shadow:0 14px 36px rgba(0,0,0,.5); }
+.tp-pal-head { display:flex; align-items:center; gap:6px; padding:5px 6px 5px 10px; cursor:move; user-select:none;
+  background:var(--chip); border-bottom:1px solid var(--line); border-radius:9px 9px 0 0; touch-action:none; }
+.tp-pal.is-folded .tp-pal-head { border-bottom:0; border-radius:9px; }
+.tp-pal-title { flex:1; display:flex; align-items:center; gap:6px; font-weight:650; font-size:12px; }
+.tp-pal-title .cl-icon svg { width:15px; height:15px; stroke:var(--accent); fill:var(--accent); }
+.tp-pal-title .cl-icon svg [fill="none"] { fill:none; }
+.tp-pal-btn { width:22px; height:22px; border:0; border-radius:5px; background:none; color:var(--muted); cursor:pointer;
+  font:inherit; font-size:15px; line-height:1; }
+.tp-pal-btn:hover { background:var(--panel); color:var(--ink); }
+.tp-scope { padding:6px 8px 0; }
+.tp-pal-body { padding:6px 8px 9px; overflow:auto; }
+.tp-pal.is-folded .tp-scope, .tp-pal.is-folded .tp-pal-body { display:none; }
+.tp-group + .tp-group { border-top:1px solid var(--line); margin-top:5px; padding-top:5px; }
+.tp-group-title { padding:3px 2px 3px; font-size:10.5px; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.tp-empty { margin:4px 2px; color:var(--muted); font-size:12px; }
+.tp-btn-row { display:flex; flex-wrap:wrap; gap:5px; }
+.tp-btn { font:inherit; font-size:12px; padding:5px 9px; border-radius:7px; border:1px solid var(--line);
+  background:var(--panel); color:var(--ink); cursor:pointer; }
+.tp-btn:hover { border-color:var(--accent); }
+.tp-btn-quiet { border-style:dashed; color:var(--muted); }
+.tp-mode { width:100%; font:inherit; font-size:12.5px; font-weight:600; padding:7px 10px; border-radius:7px; cursor:pointer;
+  border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+.tp-mode.is-on { background:#ffe9d9; border-color:#ff8a3d; }
+:root[data-theme="dark"] .tp-mode.is-on { background:#3a2416; }
+/* the side panel's own pieces inside a palette */
+.tp-pal .viewer-section-title, .tp-pal .align-title { display:none; }
+.tp-pal .viewer-section, .tp-pal .focus-field { margin:0 0 6px; }
+.tp-pal .focus-field + .motif-section { border-top:1px solid var(--line); padding-top:6px; }
+
+/* rows as real check boxes */
+.cl-item { display:flex; align-items:center; gap:8px; width:100%; padding:4px 4px; border:0; border-radius:5px;
+  background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.cl-item:hover, .cl-item:focus-visible { background:var(--chip); outline:none; }
+.cl-check { width:15px; height:15px; flex:none; display:inline-flex; align-items:center; justify-content:center;
+  border:1.5px solid var(--line); border-radius:4px; font-size:11px; line-height:1; color:var(--accent-ink); background:var(--panel); }
+.cl-item.is-radio .cl-check { border-radius:50%; font-size:8px; }
+.cl-item[aria-checked="true"] .cl-check { background:var(--accent); border-color:var(--accent); }
+.cl-item[aria-checked="mixed"] .cl-check { background:var(--chip); border-color:var(--accent); color:var(--accent); }
+.cl-item.is-disabled { color:var(--muted); opacity:.65; cursor:default; }
+.cl-item.is-disabled:hover { background:none; }
+.cl-item[aria-busy="true"] { opacity:.6; cursor:progress; }
+.cl-label { flex:1; }
+.cl-note { margin-left:auto; color:var(--muted); font-size:11px; white-space:nowrap; }
+.cl-type-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 4px; }
+.cl-type-grid .cl-item { font-size:12px; }
+.cl-seg { display:flex; margin:2px 0 6px; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+.cl-seg-btn { flex:1; font:inherit; font-size:12px; padding:5px 6px; border:0; background:var(--panel); color:var(--ink); cursor:pointer; }
+.cl-seg-btn + .cl-seg-btn { border-left:1px solid var(--line); }
+.cl-seg-btn:hover { background:var(--chip); }
+.cl-seg-btn.is-on { background:var(--accent); color:var(--accent-ink); font-weight:600; }
+.cl-targets { display:flex; flex-wrap:wrap; gap:4px; }
+.cl-target { display:inline-flex; align-items:center; gap:5px; font:inherit; font-size:11.5px; padding:2px 8px;
+  border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+.cl-target.is-on { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); font-weight:600; }
+.cl-target.is-hidden span { text-decoration:line-through; opacity:.6; }
+.cl-swatch { display:inline-block; width:10px; height:10px; border-radius:3px; flex:none; }
+
+/* ---------------------------------------------------------------- side panel */
+.tb-head { padding-bottom:9px; border-bottom:1px solid var(--line); }
+.tb-block { padding:10px 0 4px; }
+.tb-block-title { display:flex; align-items:center; gap:8px; margin:0 0 7px; font-size:11px; font-weight:650;
+  letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.tb-chip { padding:0 7px; border-radius:999px; background:var(--chip); color:var(--ink); letter-spacing:0; }
+.tb-block .viewer-section-title { display:none; }
+.tb-block .contact-section { margin:0; }
+.tb-block .residue-picker { max-height:calc(92vh - 360px); min-height:200px; }
+.tb-about { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; }
+.tb-about summary { cursor:pointer; font-size:11px; font-weight:650; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+.tb-about[open] summary { margin-bottom:6px; }
+
+/* pocket contents (waters, Na+) in the Focus and motifs palette */
+.pocket-contents { margin:2px 0 8px; padding-top:6px; border-top:1px solid var(--line); }
+.group-pocket::before { background:var(--accent) !important; }
+.pocket-button.selected { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.pocket-button.is-unavailable, .pocket-button:disabled { opacity:.45; cursor:not-allowed; border-style:dashed;
+  background:var(--chip); color:var(--muted); box-shadow:none; }
+.pocket-button.is-unavailable:hover { border-color:var(--line); }
+
+/* Motif pattern tooltip. The atlas opens it on hover and on focus-within; after a mouse click the
+   button keeps focus, so the tooltip stayed open over the buttons above it and swallowed their
+   clicks. Here: it never takes clicks, and focus opens it only when focus came from the keyboard. */
+.tp-pal .motif-pattern-popover { pointer-events:none; }
+.tp-pal .motif-button-wrap:focus-within:not(:hover) .motif-pattern-popover { display:none; }
+.tp-pal .motif-button-wrap:has(:focus-visible):focus-within .motif-pattern-popover { display:block; }
+
+/* "Reset everything" in the Scene palette */
+.tp-btn-danger { width:100%; border-color:var(--missing-line); color:var(--missing-ink); background:var(--missing-bg); font-weight:600; }
+.tp-btn-danger:hover { border-color:var(--missing-ink); }
+.tp-btn-danger[data-armed] { background:var(--missing-ink); color:var(--panel); border-color:var(--missing-ink); }
+
+.tp-note { margin:2px 2px 10px; font-size:12px; line-height:1.45; color:var(--muted); }
+.tp-confirm { padding:9px 10px; border:1px solid var(--missing-line); border-radius:8px; background:var(--missing-bg); }
+.tp-confirm-text { margin:0 0 4px; font-weight:650; color:var(--missing-ink); font-size:13px; }
+.tp-confirm-sub { margin:0 0 6px; font-size:12px; color:var(--missing-ink); }
+.tp-confirm .tp-btn-row { margin-top:8px; }
+.tp-confirm .tp-btn { flex:1; }
+.tp-confirm .tp-confirm-yes { background:var(--missing-ink); color:var(--panel); border-color:var(--missing-ink); }
+
+/* active-structure switch beside the residue list title */
+.tb-switch { display:inline-flex; flex-wrap:wrap; gap:4px; letter-spacing:0; text-transform:none; }
+.tb-switch-pill { display:inline-flex; align-items:center; gap:4px; padding:0 7px; height:19px; border-radius:999px;
+  border:1px solid var(--line); background:var(--panel); color:var(--ink); font:inherit; font-size:11px; font-weight:600; cursor:pointer; }
+.tb-switch-pill:hover { border-color:var(--accent); }
+.tb-switch-dot { width:8px; height:8px; border-radius:2px; flex:none; }
+.tb-switch-pill.is-on { color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.35); cursor:default; }
+.tb-switch-pill.is-on .tb-switch-dot { background:#fff !important; opacity:.85; }
+.tb-switch-pill:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+
+/* White scene background: the strip of viewport below the canvas follows it instead of staying black. */
+.viewport-shell:has(#viewer-toolbar .theme-switch:not(.is-dark)) .viewport { background:#ffffff; }

@@ -56,6 +56,13 @@ def accessions(entry_names):
 
 
 def main():
+    global WEB, OUT
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--web", type=Path, default=WEB,
+                    help="payload tree to read bundles from and write the index into "
+                         "(default: the published site/data/web; data/web for a build)")
+    WEB = ap.parse_args().web.resolve(); OUT = WEB / "overlay/receptor_copies.json"
     metas = {p.parent.name: json.loads(p.read_text()) for p in (WEB / "structures").glob("*/viewer_meta.json")}
     acc = accessions({m["receptor_entry_name"] for m in metas.values()})
     ids = sorted(metas)

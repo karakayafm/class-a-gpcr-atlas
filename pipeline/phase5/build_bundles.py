@@ -3,20 +3,21 @@
 
 One bundle per PDB. It contains the receptor instance chains, every approved pharmacological
 ligand entity (small molecule, polymer chain or covalent adduct), motif-relevant observed ions,
-and — where the size budget allows — the auxiliary chains behind a UI toggle. It never contains
-invented coordinates.
+the deposited waters between ligand and receptor, and — where the size budget allows — the
+auxiliary chains behind a UI toggle. It never contains invented coordinates.
 
     python3 pipeline/phase5/build_bundles.py [--limit N]
 """
 from __future__ import annotations
-import argparse, gzip, hashlib, json, sys
+import argparse, gzip, hashlib, json, shutil, sys
 from collections import Counter, defaultdict
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]; sys.path.insert(0,str(ROOT/"pipeline"))
 from phase3.mmcif import read, atoms                          # noqa: E402
 from common import curated_copies                             # noqa: E402
 from common.canonical import content_sha256                   # noqa: E402
-from phase5.build_payloads import (CURATED_LIGAND_ROLES, CURATED_APO_STRUCTURES,
+from phase5 import observation_curation                       # noqa: E402
+from phase5.build_payloads import (MEASURED_LIGAND_NAMES, CURATED_LIGAND_ROLES, CURATED_APO_STRUCTURES,
                                    CURATED_STRUCTURE_LIGANDS, CURATED_SITE_CLASSES)   # noqa: E402
 IN,P3,P4=ROOT/"data/intermediate",ROOT/"data/intermediate/phase3",ROOT/"data/intermediate/phase4"
 WEB=ROOT/"data/web/structures"; SCHEMA_VERSION="5.0.0"
@@ -30,14 +31,29 @@ EXCLUDED_LIGAND_CHAINS={"7XWO":{"F"}, "3ZEV":{"D"}, "4BV0":{"D"},
                         "8G94":{"F","G"}}
 NON_LIGAND_STRUCTURES={"8G94"}  # F/G are CD69 antigen, not S1P1 ligands.
 # Site-class and lipid review of 2026-09-30: apo structures whose only annotated "ligand" is a
-# membrane lipid (phosphatidylinositol) or a detergent. Mirrors REVIEW_APO in build_payloads.py.
-NON_LIGAND_STRUCTURES|={"8XXU","8XXV","9IYB","4J4Q","4PXF","5TE3","5WKT","6NWE","4X1H"}
+# membrane lipid (phosphatidylinositol) or a detergent. Mirrors REVIEW_APO in build_payloads.py
+# (8XXV and 9IYB left it in November 2026: they hold indomethacin and PGD2).
+NON_LIGAND_STRUCTURES|={"8XXU","4J4Q","4PXF","5TE3","5WKT","6NWE","4X1H"}
 # Membrane lipids and detergents, from the component reference. Those within LIPID_SHELL of the
 # receptor enter every bundle, whatever the size budget: they are a few kilobytes, and leaving them
 # with the auxiliary chains dropped them from 289 bundles whose deposited models carry them.
 _REF=json.loads((ROOT/"config/component_reference.json").read_text(encoding="utf-8"))
 LIPID_COMPONENTS={k for k,v in _REF["curated_components"].items() if v[1] in ("membrane_lipid","detergent")}
 LIPID_SHELL=6.0
+# Pocket waters: within this distance of both a displayed ligand atom and a receptor atom.
+WATER_SHELL=5.0
+def _grid(points,cell=WATER_SHELL):
+    g=defaultdict(list)
+    for p in points: g[(int(p[0]//cell),int(p[1]//cell),int(p[2]//cell))].append(p)
+    return g
+def _near(grid,p,cut=WATER_SHELL):
+    i,j,k=int(p[0]//cut),int(p[1]//cut),int(p[2]//cut); c2=cut*cut
+    for di in (-1,0,1):
+        for dj in (-1,0,1):
+            for dk in (-1,0,1):
+                for q in grid.get((i+di,j+dj,k+dk),()):
+                    if (p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2<=c2: return True
+    return False
 STRUCTURE_LIGAND_OVERRIDES={
   "7T9M":{"inventory_ids":{"7T9M:EI:poly:1","7T9M:EI:poly:2"},
            "ligand_chain":"H","ligand_entity":"1","display_ligand_chains":{"H","L"},
@@ -56,11 +72,11 @@ STRUCTURE_LIGAND_OVERRIDES={
            "ligand_role":"antibody_interaction_partner","binding_mode":"Not specified",
            "binding_site_class":"extracellular_polymer_interface",
            "contact_segments":{"N-term","ECL1","ECL2","ECL3"},"ligand_name":"K1-70 scFv"},
-  "6MET":{"inventory_ids":{"6MET:EI:poly:1","6MET:EI:poly:2"},
-           "ligand_chain":"G","ligand_entity":"1","display_ligand_chains":{"G","A"},
-           "preserve_inventory_selection":True,"receptor_chain":"B","receptor_entity":"3",
+  # gp160 only, as in 6MEO; the CD4 chain (A) was drawn with it until the owner review of 2026-11-28.
+  "6MET":{"inventory_ids":{"6MET:EI:poly:1"},
+           "ligand_chain":"G","ligand_entity":"1","receptor_chain":"B","receptor_entity":"3",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface",
-           "binding_mode":"Not specified","ligand_name":"gp160–CD4 complex"},
+           "binding_mode":"Not specified","ligand_name":"Envelope glycoprotein gp160"},
   "7FIG":{"inventory_ids":{"7FIG:EI:poly:6","7FIG:EI:poly:7"},
            "ligand_chain":"Y","ligand_entity":"7","display_ligand_chains":{"X","Y"},
            "preserve_inventory_selection":True,"receptor_chain":"R","receptor_entity":"5",
@@ -108,6 +124,23 @@ STRUCTURE_LIGAND_OVERRIDES={
            "binding_site_class":"tethered_ligand_interface",
            "binding_mode":"Not specified",
            "ligand_name":"CCL1–CCR8 N-terminal fusion segment"},
+  # Chemokine–CCR5 fusions (owner decision D2, 2026-11-02): the chemokine part of entity 1,
+  # residue ranges from the entry's struct_ref_seq (chemokine only, no linker).
+  "7F1Q":{"inventory_ids":{"7F1Q:EI:poly:1"},"ligand_chain":"R","ligand_entity":"1",
+           "ligand_residue_start":1,"ligand_residue_end":69,
+           "receptor_chain":"R","receptor_entity":"1","entity_form":"tethered_ligand",
+           "binding_site_class":"tethered_ligand_interface","binding_mode":"Not specified",
+           "ligand_name":"CCL3 (MIP-1α)–CCR5 N-terminal fusion segment"},
+  "7F1R":{"inventory_ids":{"7F1R:EI:poly:1"},"ligand_chain":"R","ligand_entity":"1",
+           "ligand_residue_start":1,"ligand_residue_end":68,
+           "receptor_chain":"R","receptor_entity":"1","entity_form":"tethered_ligand",
+           "binding_site_class":"tethered_ligand_interface","binding_mode":"Not specified",
+           "ligand_name":"CCL5 (RANTES)–CCR5 N-terminal fusion segment"},
+  "7F1T":{"inventory_ids":{"7F1T:EI:poly:1"},"ligand_chain":"A","ligand_entity":"1",
+           "ligand_residue_start":-95,"ligand_residue_end":-27,
+           "receptor_chain":"A","receptor_entity":"1","entity_form":"tethered_ligand",
+           "binding_site_class":"tethered_ligand_interface","binding_mode":"Not specified",
+           "ligand_name":"CCL3 (MIP-1α)–CCR5 N-terminal fusion segment"},
   "8K2X":{"inventory_ids":{"8K2X:EI:poly:6"},"ligand_chain":"L","ligand_entity":"6",
            "receptor_chain":"R","receptor_entity":"4","entity_form":"polymer_chain",
            "binding_site_class":"extracellular_polymer_interface","ligand_name":"CXCL10"},
@@ -118,25 +151,21 @@ STRUCTURE_LIGAND_OVERRIDES={
            "ligand_chain":"H","ligand_entity":"2","display_ligand_chains":{"L","H"},
            "preserve_inventory_selection":True,"receptor_chain":"R","receptor_entity":"3",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface",
-           "binding_mode":"Not specified",
            "ligand_name":"REGN7663 Fab"},
   "8U4R":{"inventory_ids":{"8U4R:EI:poly:1","8U4R:EI:poly:2"},
            "ligand_chain":"H","ligand_entity":"2","display_ligand_chains":{"L","H"},
            "preserve_inventory_selection":True,"receptor_chain":"R","receptor_entity":"3",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface",
-           "binding_mode":"Not specified",
            "ligand_name":"REGN7663 Fab"},
   "8U4S":{"inventory_ids":{"8U4S:EI:poly:1","8U4S:EI:poly:2"},
            "ligand_chain":"H","ligand_entity":"2","display_ligand_chains":{"L","H"},
            "preserve_inventory_selection":True,"receptor_chain":"R","receptor_entity":"3",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface",
-           "binding_mode":"Not specified",
            "ligand_name":"REGN7663 Fab"},
   "8U4T":{"inventory_ids":{"8U4T:EI:poly:1","8U4T:EI:poly:2"},
            "ligand_chain":"H","ligand_entity":"2","display_ligand_chains":{"L","H"},
            "preserve_inventory_selection":True,"receptor_chain":"R","receptor_entity":"3",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface",
-           "binding_mode":"Not specified",
            "ligand_name":"REGN7663 Fab"},
   "5WB2":{"inventory_ids":{"5WB2:EI:poly:2"},"ligand_chain":"B","ligand_entity":"2",
            "receptor_chain":"A","receptor_entity":"1","entity_form":"polymer_chain",
@@ -232,9 +261,16 @@ OBSERVATION_LIGAND_OVERRIDES={
     "entity_form":"nonpolymer_residue","binding_site_class":"intracellular_allosteric_pocket"},
   "7UTZ:LE:np:Z41":{"inventory_ids":{"7UTZ:EI:np:Z41:R:805:"},
     "ligand_chain":"R","ligand_residue":"805","receptor_chain":"R","receptor_entity":"4",
-    "entity_form":"nonpolymer_residue","ligand_role":"structural_lipid",
-    "binding_mode":"Not specified","binding_site_class":"bitopic_or_multi_region_site",
-    "ligand_name":"Structural lipid Z41"},
+    # GPCRdb lists Z41 as a PAM (named DPPC); the owner chose to follow it (D3, 2026-11-02).
+    "entity_form":"nonpolymer_residue","ligand_role":"positive_allosteric_modulator",
+    "binding_mode":"PAM","binding_site_class":"bitopic_or_multi_region_site",
+    "ligand_name":"1,2-dipalmitoylglycerol (Z41; GPCRdb: DPPC)"},
+  # The AT118-L nanobody of 8TH4, which GPCRdb annotates as an antagonist, shown like the
+  # AT118-H nanobody of 8TH3 (owner decision D3, 2026-11-02).
+  "8TH4:LE:poly:unmatched:1":{"inventory_ids":{"8TH4:EI:poly:4"},"ligand_chain":"B","ligand_entity":"4",
+    "receptor_chain":"A","receptor_entity":"1","entity_form":"polymer_chain",
+    "ligand_role":"pharmacological_allosteric_ligand","binding_mode":"Antagonist",
+    "binding_site_class":"extracellular_allosteric_pocket","ligand_name":"AT118-L Nanobody"},
   "7FIH:LE:np:55Z":{"inventory_ids":{"7FIH:EI:np:55Z:R:801:"},
     "ligand_chain":"R","ligand_residue":"801","receptor_chain":"R","receptor_entity":"4",
     "entity_form":"nonpolymer_residue","binding_site_class":"extracellular_allosteric_pocket"},
@@ -251,13 +287,64 @@ OBSERVATION_LIGAND_OVERRIDES={
     "ligand_chain":"R","ligand_residue":"401","receptor_chain":"R","receptor_entity":"5",
     "entity_form":"nonpolymer_residue","binding_site_class":"lipid_facing_site"},
 }
+# Deposited chains and residues the pipeline did not attach (observation_curation.CHAIN_LIGANDS).
+# Their contacts are always computed from the coordinates: the frozen table can hold another
+# chain's under the same observation (5XJM filed the angiotensin peptide's under Fab4A03).
+for _lid,_e in observation_curation.CHAIN_LIGANDS.items():
+    if _lid in OBSERVATION_LIGAND_OVERRIDES:
+        raise SystemExit(f"{_lid} is curated in both OBSERVATION_LIGAND_OVERRIDES and CHAIN_LIGANDS")
+    _o={"inventory_ids":set(_e["inventory"]),"receptor_chain":_e["receptor"][0],
+        "receptor_entity":_e["receptor"][1],"ignore_frozen_contacts":True,
+        "entity_form":"nonpolymer_residue" if (_e.get("residue") or _e.get("residues") or _e.get("copies"))
+                      else "polymer_chain"}
+    if _e.get("copies"):
+        # Copies on more than one chain, paired with more than one receptor chain (9M88).
+        _o.update(ligand_chain=_e["chain"],ligand_keys=set(_e["copies"]),
+                  receptor_keys=set(_e.get("receptors") or [_e["receptor"]]))
+    elif _e.get("residue") or _e.get("residues"):
+        _o.update(ligand_chain=_e["chain"],ligand_residue=_e.get("residue"),
+                  ligand_residues=set(_e.get("residues") or []))
+    elif _e.get("chains"):
+        _o.update(ligand_chain=_e["chains"][0],display_ligand_chains=set(_e["chains"]),
+                  preserve_inventory_selection=True)
+    else:
+        _o.update(ligand_chain=_e["chain"],ligand_entity=_e["entity"])
+    if _e.get("role"): _o.update(ligand_role=_e["role"],binding_mode=_e["mode"])
+    if _e.get("site"): _o["binding_site_class"]=_e["site"]
+    if _e.get("name"): _o["ligand_name"]=_e["name"]
+    OBSERVATION_LIGAND_OVERRIDES[_lid]=_o
+def unknown_function_override(lg,insts,EId):
+    """observation_curation.unknown_function_component: the deposited copies on one receptor chain
+    (the first chain that holds any), paired with that chain; role, function and site stay the
+    pipeline's. Every copy on the chain, so a component GPCRdb also annotates under a function
+    (9M0X agmatine) selects what that observation selects and the viewer shows it once."""
+    recs={r["auth_asym_id"]:r for r in insts}
+    if lg["entity_form"]=="polymer_chain":
+        # observation_curation.unknown_function_chain: one copy of the chain, read fresh like a
+        # CHAIN_LIGANDS entry (its non-standard residues included).
+        inv=[EId[i] for i in lg["entity_inventory_ids"] if i in EId and EId[i]["auth_asym_ids"]]
+        if not inv or not recs: return None
+        r=insts[0]; chain=inv[0]["auth_asym_ids"][0]
+        return {"inventory_ids":{i["entity_inventory_id"] for i in inv},"ligand_chain":chain,
+                "ligand_entity":str(inv[0]["polymer_entity_id"]),"display_ligand_chains":{chain},
+                "receptor_chain":r["auth_asym_id"],"receptor_entity":str(r["polymer_entity_id"]),
+                "entity_form":"polymer_chain","ignore_frozen_contacts":True}
+    copies=[EId[i] for i in lg["entity_inventory_ids"] if i in EId and EId[i]["auth_asym_ids"]]
+    if not copies or not recs: return None
+    on_receptor=[c for c in copies if c["auth_asym_ids"][0] in recs]
+    chain=(on_receptor or copies)[0]["auth_asym_ids"][0]
+    mine=[c for c in copies if c["auth_asym_ids"][0]==chain]
+    r=recs.get(chain) or insts[0]
+    return {"inventory_ids":{c["entity_inventory_id"] for c in mine},"ligand_chain":chain,
+            "ligand_residues":{str(c["auth_seq_id"]) for c in mine},"receptor_chain":r["auth_asym_id"],
+            "receptor_entity":str(r["polymer_entity_id"]),"entity_form":"nonpolymer_residue",
+            "ignore_frozen_contacts":True}
 # CURATED_SITE_CLASSES lives with the payloads. It used to be copied here, and the copy fell
 # behind: 65 entries there against 53 here, so 15 observations the review had moved out of
 # the pocket still read canonical_7tm_pocket in the viewer. Imported, like the rest.
 
 SHORTCUT_GENERIC_POSITIONS={"5x42","5x43","5x46","5x461",
                             "6x48","6x51","6x52","7x42"}
-MCHR1_SPLIT_CONSTRUCTS={"8YNS","8YNT"}
 NTS1_RAT_ENGINEERED_CONSTRUCTS={"6YVR","6Z4Q","6Z4S","6Z4V","6Z66","6Z8N","6ZA8","6ZIN"}
 CCR6_BRIL_CONSTRUCTS={"9D3E","9D3G"}
 ANTIBODY_ONLY_INTERACTION_STRUCTURES={"7T9M","7T9N","7XW7"}
@@ -265,6 +352,12 @@ AA3_TO_1={"ALA":"A","ARG":"R","ASN":"N","ASP":"D","CYS":"C","GLN":"Q","GLU":"E",
   "GLY":"G","HIS":"H","ILE":"I","LEU":"L","LYS":"K","MET":"M","PHE":"F",
   "PRO":"P","SER":"S","THR":"T","TRP":"W","TYR":"Y","VAL":"V"}
 AUX_BUDGET_BYTES=450_000
+# The other receptor copies of the first biological assembly (pipeline/overlays/build_receptor_copies.py),
+# carried for display only (owner, 2026-11-30): the viewer can show the dimer, while contacts, the
+# residue lists and the pooled analyses stay on the receptor copy the ligand is paired with.
+_COPIES=ROOT/"data/web/overlay/receptor_copies.json"
+RECEPTOR_COPIES=(json.loads(_COPIES.read_text(encoding="utf-8")).get("structures",{})
+                 if _COPIES.exists() else {})
 PHARM={"pharmacological_orthosteric_ligand","pharmacological_allosteric_ligand",
        "pharmacological_bitopic_ligand","pharmacological_covalent_ligand",
        "endogenous_polymer_ligand","tethered_ligand","pharmacological_co_ligand",
@@ -351,29 +444,17 @@ def main()->int:
     EId={i["entity_inventory_id"]:i for i in EI}
     LC={l["ligand_entity_id"]:l for l in rd(IN/"ligand_candidates.jsonl")}
     OB=rd(IN/"structure_ligand_observations.jsonl")
-    # Human-confirmed deposited ligand that GPCRdb labels as pN162 while also marking the
-    # structure-level pharmacology as apo.  Preserve that source ambiguity in the role/mode,
-    # but do not discard the explicitly identified bound polymer chain from the viewer.
-    LC["8QJ2:LE:poly:6"]={"ligand_entity_id":"8QJ2:LE:poly:6","entity_form":"polymer_chain",
-      "entity_inventory_ids":["8QJ2:EI:poly:6"],"ligand_role":"pharmacological_co_ligand",
-      "binding_mode":"Not specified","binding_site_class":"extracellular_polymer_interface",
-      "biological_type":"protein","source_annotations":{"gpcrdb_ligand":{"name":"pN162"}}}
-    OB.append({"pdb_id":"8QJ2","structure_ligand_id":"8QJ2:LE:poly:6::8QJ2:RI:5:A",
-               "ligand_entity_id":"8QJ2:LE:poly:6"})
-    LC["7UTZ:LE:np:Z41"]={"ligand_entity_id":"7UTZ:LE:np:Z41",
-      "entity_form":"nonpolymer_residue","entity_inventory_ids":["7UTZ:EI:np:Z41:R:805:"],
-      "ligand_role":"structural_lipid","binding_mode":"Not specified",
-      "binding_site_class":"bitopic_or_multi_region_site","biological_type":"lipid",
-      "source_annotations":{"gpcrdb_ligand":{"name":"Structural lipid Z41"}}}
-    OB.append({"pdb_id":"7UTZ","structure_ligand_id":"7UTZ:LE:np:Z41::7UTZ:RI:4:R",
-               "ligand_entity_id":"7UTZ:LE:np:Z41"})
+    # Curator-confirmed observations no source annotation produces, and curator values on
+    # candidates; observation_curation.py says which and why. The family lists apply the same.
+    observation_curation.apply(OB,LC)
+    observation_curation.check_targets({"STRUCTURE_LIGAND_OVERRIDES":STRUCTURE_LIGAND_OVERRIDES},OB,
+                                       NON_LIGAND_STRUCTURES)
     SUMO={s["structure_ligand_id"]:s for s in rd(ROOT/"data/contacts/observation_contact_summary.jsonl")}
     ANO={a["structure_ligand_id"]:a for a in rd(P4/"annotated_not_observed.jsonl")}
     MR=rd(P4/"motif_residues.jsonl")
     RM=rd(P3/"receptor_residue_mapping.jsonl")
     gpcr_residues=json.loads((ROOT/"data/raw/gpcrdb/receptor_residues.json").read_text(
       encoding="utf-8"))["receptors"]
-    mchr1_direct={str(r["sequence_number"]):r for r in gpcr_residues["mchr1_human"]}
     nts1_rat_direct={str(r["sequence_number"]):r for r in gpcr_residues["ntr1_rat"]}
     ccr6_direct={str(r["sequence_number"]):r for r in gpcr_residues["ccr6_human"]}
     def special_construct_ref(pid,auth_seq):
@@ -438,6 +519,21 @@ def main()->int:
                     corrected["polymer_entity_id"]=structure_override["receptor_entity"]
                     paired.append(corrected)
             if paired: insts=paired
+        # A curated observation paired with a second receptor copy the pipeline has no instance for
+        # (9M88 GPR3 protomer B) brings that chain into the bundle, as a copy of the first instance.
+        for _lid,_e in observation_curation.CHAIN_LIGANDS.items():
+            if not _lid.startswith(pid+":"): continue
+            for ch,ent in _e.get("receptors") or []:
+                if insts and ch not in {r["auth_asym_id"] for r in insts}:
+                    insts=insts+[dict(insts[0],auth_asym_id=ch,polymer_entity_id=ent,
+                                      receptor_instance_id=insts[0]["receptor_instance_id"]+"+"+ch)]
+        # A chain a curated observation draws as the ligand is not a receptor copy, though the source
+        # may file it as one: 9EAJ's AT206 nanobody is chain B of the receptor's fusion entity.
+        curated_ligand_chains={c for _lid,_e in observation_curation.CHAIN_LIGANDS.items()
+                               if _lid.startswith(pid+":") and
+                               not (_e.get("residue") or _e.get("residues") or _e.get("copies"))
+                               for c in (_e.get("chains") or [_e["chain"]])}
+        insts=[r for r in insts if r["auth_asym_id"] not in curated_ligand_chains] or insts
         rec_keys={(r["auth_asym_id"],str(r["polymer_entity_id"])) for r in insts}
         rec_chains={r["auth_asym_id"] for r in insts}
 
@@ -450,10 +546,16 @@ def main()->int:
         # ligand selections per observation, from the approved Phase 2/3 records only
         lig_keys=set(); obs_meta=[]
         for o in sorted(obs_by_pdb[pid],key=lambda x:x["structure_ligand_id"]):
-            if pid in NON_LIGAND_STRUCTURES:
+            if (pid in NON_LIGAND_STRUCTURES or
+                o["ligand_entity_id"] in observation_curation.NON_LIGAND_OBSERVATIONS):
                 continue
             slid=o["structure_ligand_id"]; lg=LC[o["ligand_entity_id"]]
-            override=OBSERVATION_LIGAND_OVERRIDES.get(lg["ligand_entity_id"],structure_override)
+            # The structure-level override applies to the observations it was written for only;
+            # applied to all of them it relabelled cholesterol in 8IRU and 7XBX.
+            override=OBSERVATION_LIGAND_OVERRIDES.get(lg["ligand_entity_id"],
+              observation_curation.structure_curation(STRUCTURE_LIGAND_OVERRIDES,pid,lg["ligand_entity_id"]))
+            if override is None and observation_curation.drawn_without_role(lg):
+                override=unknown_function_override(lg,insts,EId)
             pharm=lg["ligand_role"] in PHARM or override is not None
             observed=slid in SUMO or override is not None
             mine=set()
@@ -491,48 +593,16 @@ def main()->int:
             # other.
             mine={k for k in mine if k[0]!="np" or
                   curated_copies.keeps(lg["ligand_entity_id"], k[1], k[2])}
-            crows=list(contacts.get(slid,[]))
-            # 8YNS/8YNT contain MCHR1 as two deposited sequence segments separated by BRIL.
-            # The generic-mapping remediation recovered the second segment (TM6–H8), but marked
-            # the first deposited MCHR1 segment (auth R 70–304; TM1–TM5) as fusion.  RCSB's
-            # struct_ref_seq maps that first segment directly to the GPCRdb construct sequence,
-            # so recover its viewer contact shell only when residue identity agrees exactly.
-            if pid in MCHR1_SPLIT_CONSTRUCTS and mine:
-                ligand_atoms=[]; receptor_atoms=defaultdict(list)
-                for a in A:
-                    if any((k=="np" and a["auth_asym"]==ch and a["auth_seq"]==v) or
-                           (k=="poly" and a["auth_asym"]==ch and a["entity"]==v)
-                           for k,ch,v in mine):
-                        if a.get("element")!="H": ligand_atoms.append(a)
-                    elif (a["auth_asym"]=="R" and a["group"]=="ATOM" and
-                          a.get("element")!="H" and
-                          (70 <= int(a["auth_seq"]) <= 304 or
-                           409 <= int(a["auth_seq"]) <= 489)):
-                        receptor_atoms[a["auth_seq"]].append(a)
-                present={(c["receptor_auth_asym_id"],str(c["receptor_auth_seq_id"])) for c in crows}
-                for rseq,ras in receptor_atoms.items():
-                    # First MCHR1 segment uses the GPCRdb construct number directly; after the
-                    # BRIL insertion, auth 409 resumes at construct position 316 (offset -93).
-                    construct_seq=int(rseq) if int(rseq)<=304 else int(rseq)-93
-                    ref=mchr1_direct.get(str(construct_seq))
-                    if not ref or not ref.get("canonical_generic_number"): continue
-                    if AA3_TO_1.get(ras[0]["comp"]) != ref.get("amino_acid"): continue
-                    d2=min((ra["x"]-la["x"])**2+(ra["y"]-la["y"])**2+
-                           (ra["z"]-la["z"])**2 for ra in ras for la in ligand_atoms)
-                    if d2>25.0 or ("R",str(rseq)) in present: continue
-                    crows.append({"receptor_auth_asym_id":"R","receptor_auth_seq_id":str(rseq),
-                      "receptor_residue_name":ras[0]["comp"],
-                      "receptor_generic_number":ref["canonical_generic_number"],
-                      "receptor_segment":ref["protein_segment"],
-                      "receptor_uniprot_position":ref["sequence_number"],
-                      "ligand_auth_asym_id":next(iter(mine))[1],
-                      "ligand_auth_seq_id":next(iter(mine))[2],
-                      "ligand_residue_name":ligand_atoms[0]["comp"],
-                      "min_distance_angstrom":d2**0.5})
+            fresh=bool(override and override.get("ignore_frozen_contacts"))
+            crows=[] if fresh else list(contacts.get(slid,[]))
+            # 8YNS/8YNT (MCHR1 split by BRIL) had their contact shell rebuilt here from the GPCRdb
+            # residue at the same author number. Their author numbers are GPCRdb's plus 69 before
+            # BRIL and plus 162 after it, so that put generic numbers on the wrong residues. Phase 3
+            # maps both segments now (identity_validated_piecewise_offset_with_fusion).
             # Test the frozen contact source, not the viewer-augmentation list above: an override
             # such as 8YNT still needs its full raw 5 Å shell generated even after the recovered
             # first MCHR1 segment has contributed contacts.
-            if override and not contacts.get(slid,[]):
+            if override and (fresh or not contacts.get(slid,[])):
                 receptor_atoms=defaultdict(list); ligand_atoms=defaultdict(list)
                 for a in A:
                     if (override.get("ligand_residue_start") is not None and
@@ -540,18 +610,28 @@ def main()->int:
                         int(override["ligand_residue_start"]) <= int(a["auth_seq"]) <=
                         int(override["ligand_residue_end"])):
                         ligand_atoms[(a["auth_asym"],a["auth_seq"])].append(a)
-                    elif (a["auth_asym"]==override["ligand_chain"] and
-                        a["auth_seq"]==override.get("ligand_residue") and a["group"]=="HETATM"):
+                    elif (a["group"]=="HETATM" and
+                        ((a["auth_asym"],a["auth_seq"]) in override.get("ligand_keys",()) or
+                         (a["auth_asym"]==override["ligand_chain"] and
+                          (a["auth_seq"]==override.get("ligand_residue") or
+                           a["auth_seq"] in override.get("ligand_residues",()))))):
                         ligand_atoms[(a["auth_asym"],a["auth_seq"])].append(a)
-                    elif (a["auth_asym"]==override["receptor_chain"] and
-                        a["entity"]==override["receptor_entity"]):
+                    elif ((a["auth_asym"],a["entity"]) in override.get("receptor_keys",()) or
+                        a["auth_asym"]==override["receptor_chain"] and
+                        (a["entity"]==override["receptor_entity"] or
+                         # a receptor-fallback instance has no entity: the chain alone, protein only
+                         (override["receptor_entity"] in (None,"None") and a["group"]=="ATOM"))):
                         receptor_atoms[(a["auth_asym"],a["auth_seq"])].append(a)
-                    elif (((override.get("display_ligand_chains") and
-                            a["auth_asym"] in override["display_ligand_chains"]) or
-                           (override.get("ligand_entity") and
-                            a["auth_asym"]==override["ligand_chain"] and
-                            a["entity"]==override["ligand_entity"])) and
-                          a["group"]=="ATOM"):
+                    elif ((override.get("display_ligand_chains") and
+                           a["auth_asym"] in override["display_ligand_chains"] and a["group"]=="ATOM") or
+                          # A peptide's non-standard residues (D-amino acids, caps, 8XIQ's whole
+                          # chain) are HETATM rows of the same entity; read for the CHAIN_LIGANDS
+                          # entries (fresh), the earlier overrides keep the contacts they were
+                          # reviewed with.
+                          (override.get("ligand_entity") and
+                           a["auth_asym"]==override["ligand_chain"] and
+                           a["entity"]==override["ligand_entity"] and
+                           (fresh or a["group"]=="ATOM"))):
                         ligand_atoms[(a["auth_asym"],a["auth_seq"])].append(a)
                 mapping={}
                 for inst in insts:
@@ -648,8 +728,12 @@ def main()->int:
             excluded=EXCLUDED_LIGAND_CHAINS.get(pid,set())
             if excluded: crows=[c for c in crows if c["ligand_auth_asym_id"] not in excluded]
             if override and not override.get("preserve_inventory_selection"):
-                crows=[c for c in crows if c["ligand_auth_asym_id"]==override["ligand_chain"]
-                       and c["receptor_auth_asym_id"]==override["receptor_chain"]]
+                if override.get("ligand_keys"):
+                    lch={k[0] for k in override["ligand_keys"]}; rch={k[0] for k in override["receptor_keys"]}
+                    crows=[c for c in crows if c["ligand_auth_asym_id"] in lch and c["receptor_auth_asym_id"] in rch]
+                else:
+                    crows=[c for c in crows if c["ligand_auth_asym_id"]==override["ligand_chain"]
+                           and c["receptor_auth_asym_id"]==override["receptor_chain"]]
             # A polymer entity may have symmetry-/protomer-related copies.  The contact table is
             # receptor-instance-specific, so retain only the ligand chain paired with that active
             # receptor instead of displaying every deposited copy of the entity.
@@ -693,6 +777,7 @@ def main()->int:
             obs_meta.append({"observation_id":slid,
               "ligand_entity_id":lg["ligand_entity_id"],
               "ligand_name":(override or {}).get("ligand_name") or
+                 MEASURED_LIGAND_NAMES.get(lg["ligand_entity_id"]) or
                  (lg["source_annotations"].get("gpcrdb_ligand") or {}).get("name"),
               "ligand_role":(override or {}).get("ligand_role",curated_role or lg["ligand_role"]),
               "entity_form":effective_form,
@@ -732,6 +817,7 @@ def main()->int:
             rec_chains &= paired_receptor_chains
             rec_keys={(ch,ent) for ch,ent in rec_keys if ch in rec_chains}
             insts=[r for r in insts if r["auth_asym_id"] in rec_chains]
+        dimer_set=set(RECEPTOR_COPIES.get(pid,{}).get("chains_assembly_1",[]))-rec_chains
 
         def is_ligand(ch,seq,ent,grp):
             for kind,c,v in lig_keys:
@@ -802,6 +888,23 @@ def main()->int:
         lipid_residues=sorted({(a["auth_asym"],a["auth_seq"],a["comp"]) for a in A
                                if (a["auth_asym"],a["auth_seq"]) in near_lipids})
 
+        # Pocket waters: deposited water within WATER_SHELL of both a displayed ligand atom and a
+        # receptor atom - the waters between the two, which can bridge them. Bulk solvent stays out.
+        # (atoms() drops water, so the waters are read from the raw rows.)
+        lig_xyz=[(a["x"],a["y"],a["z"]) for a in A
+                 if is_ligand(a["auth_asym"],a["auth_seq"],a["entity"],a["group"])]
+        near_waters=set()
+        if lig_xyz and rec_xyz:
+            lig_grid=_grid(lig_xyz); rec_grid=_grid(rec_xyz)
+            for r in raw:
+                if (r.get("label_comp_id") not in ("HOH","DOD") or
+                    str(r.get("pdbx_PDB_model_num","1"))!=str(model0)): continue
+                try: p=(float(r["Cartn_x"]),float(r["Cartn_y"]),float(r["Cartn_z"]))
+                except (KeyError,ValueError): continue
+                if _near(lig_grid,p) and _near(rec_grid,p):
+                    near_waters.add((r.get("auth_asym_id") or r.get("label_asym_id"),r.get("auth_seq_id")))
+        water_residues=sorted(near_waters)
+
         # filter the deposited atom_site rows
         ci=colidx or {}
         def field(parts,name,default=""):
@@ -813,13 +916,15 @@ def main()->int:
             if not parts: continue
             if field(parts,"pdbx_PDB_model_num","1")!=str(model0): continue
             comp=field(parts,"label_comp_id")
-            if comp in ("HOH","DOD"): continue
             grp=parts[0] if parts else "ATOM"
             ch=field(parts,"auth_asym_id") or field(parts,"label_asym_id")
             ent=field(parts,"label_entity_id")
             seq=field(parts,"auth_seq_id")
+            if comp in ("HOH","DOD"):
+                if (ch,seq) in near_waters: core.append(line)
+                continue
             if (is_receptor(ch,ent,grp) or is_ligand(ch,seq,ent,grp) or comp=="NA" or
-                (grp=="HETATM" and (ch,seq) in near_lipids)):
+                (grp=="HETATM" and (ch,seq) in near_lipids) or (grp=="ATOM" and ch in dimer_set)):
                 core.append(line)
             else:
                 aux.append(line)
@@ -852,7 +957,10 @@ def main()->int:
           # CURATED_APO_STRUCTURES already, so the rule below covers them and the separate one is
           # gone rather than corrected: one table, one answer.
           "apo_status":("confirmed_apo" if pid in CURATED_APO_STRUCTURES else
-                        "not_apo" if pid in CURATED_STRUCTURE_LIGANDS and
+                        "not_apo" if (pid in CURATED_STRUCTURE_LIGANDS or
+                                      pid in observation_curation.CHAIN_LIGAND_STRUCTURES or
+                                      any(observation_curation.drawn_without_role(LC[o["ligand_entity_id"]])
+                                          for o in obs_by_pdb[pid])) and
                         any(o["coordinate_status"]=="observed" for o in obs_meta)
                         else st["apo_status"]),
           "receptor_instances":[{"receptor_instance_id":r["receptor_instance_id"],
@@ -861,6 +969,8 @@ def main()->int:
                                =="mapping_unresolved_excluded_from_generic_aggregation"
                                else "validated")} for r in insts],
           "receptor_chains":sorted(rec_chains),
+          "dimer_chains":sorted(c for c in dimer_set if any(
+              (field(split_row(l),"auth_asym_id") or field(split_row(l),"label_asym_id"))==c for l in core)),
           "observations":obs_meta,
           "motif_residues":motif,
           "shortcut_residues":shortcut,
@@ -868,6 +978,7 @@ def main()->int:
           "auxiliary_chains_included":aux_included,
           "auxiliary_chains":[c for c in aux_chains if c],
           "lipid_residues":[{"auth_asym_id":c,"auth_seq_id":q,"component":k} for c,q,k in lipid_residues],
+          "water_residues":[{"auth_asym_id":c,"auth_seq_id":q} for c,q in water_residues],
           "auxiliary_note_en":("Auxiliary and environment chains (antibody, nanobody, G protein, "
             "arrestin, fusion partner, detergent, buffer, bulk lipid, glycan, crystallisation "
             "additive) are hidden by default." + ("" if aux_included else
@@ -889,6 +1000,14 @@ def main()->int:
                     "with_ligand_selection":sum(1 for o in obs_meta if o["ligand_selection"]),
                     "sha256":meta["coordinate_sha256"]})
         if n%200==0: print(f"  {n}/{len(pdbs)}",file=sys.stderr)
+    # A structure that left the universe (withdrawn at RCSB, dropped by GPCRdb) must not stay
+    # served from an earlier build: its bundle and its overlay folder go.
+    # Measured against the full structure set, so a --limit trial run removes nothing it skipped.
+    built=set(S)
+    for tree in (WEB, WEB.parent/"overlay"/"structures"):
+        for d in sorted(tree.glob("*")) if tree.is_dir() else []:
+            if d.is_dir() and d.name not in built:
+                shutil.rmtree(d); print(f"  removed {d.relative_to(ROOT)}: not in this build",file=sys.stderr)
     sizes=sorted(x["cif_bytes"] for x in idx)
     summary={"bundles":len(idx),"total_bytes":sum(x["cif_bytes"]+x["meta_bytes"] for x in idx),
       "cif_median":sizes[len(sizes)//2],"cif_p95":sizes[int(len(sizes)*0.95)],

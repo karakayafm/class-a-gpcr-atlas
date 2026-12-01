@@ -3,7 +3,7 @@
 import { t, siteClassLabel, siteClassDefinition, stateLabel, warnLabel, transducerLabel,
   ligandClassLabel, biologicalTypeLabel, methodLabel, getLang } from "../core/i18n.js";
 import { el, clear, fmt, pct, paginate, debounce } from "../components/dom.js";
-import { plainName, familyDisplayName } from "./names.js";
+import { plainName, familyDisplayName, residueNumberLabel } from "./names.js";
 // Re-exported: these were defined here before they had a second caller, and the app
 // shell and the viewer import them from this module.
 export { plainName, familyDisplayName };
@@ -407,8 +407,8 @@ function pocketSegments(record, open3D, core, keep) {
           chain:residue.chain, seq:residue.auth_seq_id
         }) }, [
           el("strong", { text:label }),
-          el("span", { class:"residue-sub", text:residue.residue_name + residue.auth_seq_id +
-            " · " + fmt(residue.distance_angstrom, 1) + " Å" })
+          el("span", { class:"residue-sub", text:residueNumberLabel(residue.residue_name,
+            residue.auth_seq_id, residue.uniprot_position) + " · " + fmt(residue.distance_angstrom, 1) + " Å" })
         ]);
       if (hit) {
         card.classList.add("is-core");
@@ -565,7 +565,8 @@ function pocketTable(record, open3D, core, positions, keep) {
           // made it read as an empty field rather than a residue with no generic mapping.
           text:[residue.aa, residue.generic_number].filter(Boolean).join(" "),
           onclick:() => open3D(record.pdb_id, null, { chain:residue.chain, seq:residue.auth_seq_id }) })),
-        el("td", { text:residue.residue_name + residue.auth_seq_id }),
+        el("td", { text:residueNumberLabel(residue.residue_name, residue.auth_seq_id,
+          residue.uniprot_position) }),
         el("td", { "data-band":bandToken(residue.distance_angstrom),
           text:fmt(residue.distance_angstrom, 1) + " Å" }),
         el("td", { text:info ? Math.round(info.prevalence * 100) + "%" : "—" })
@@ -635,7 +636,8 @@ export async function overview(root, slug) {
   }
   // Review gate for this family, at family level.
   const gate = await RG.gateFor(slug);
-  if (gate) {
+  // Shown only where something is actually left out of this family's pooled summaries.
+  if (gate && (gate.structure_slots_excluded || gate.units_removed)) {
     const g = el("section", { class: "review-gate" });
     g.appendChild(el("h3", { text: t("rg_heading") }));
     g.appendChild(el("p", { class: "small", text: gate["explanation_" + getLang()] ||
@@ -1128,16 +1130,11 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
       el("div", {}, [el("div", { class: "detail-title" }, [el("strong", { text: x.pdb_id }),
         el("span", { text: ligandText })]),
         el("p", { class: "muted", text: plainName(x.receptor_name || "—") + " · " + x.receptor_entry_name })]),
-      /* Two ways in, because they are two different questions. The pocket is where most readers
-         start, so it keeps the primary button; the whole receptor is for the reader who came with
-         a position the ligand never touches - which the pocket view cannot show at all, and used
-         to leave them with nothing to click. */
+      /* One way in (owner review, 2026-11-30): the binding site. The whole receptor is a switch in the
+         viewer's residue list, so a separate button for it here was dropped. */
       el("div", { class: "detail-open-actions" }, [
-        el("button", { class: "btn btn-primary", text: t("open_binding_site"),
-          onclick: () => onOpen3D(x.pdb_id, o.observation_id) }),
-        el("button", { class: "btn", text: t("open_whole_structure"),
-          title: t("open_whole_structure_hint"),
-          onclick: () => onOpen3D(x.pdb_id, o.observation_id, null, { whole: true }) })])
+        el("button", { class: "btn btn-primary btn-open3d", text: t("open_binding_site"),
+          onclick: () => onOpen3D(x.pdb_id, o.observation_id) })])
     ]));
     if (x.superseded) detail.appendChild(supersededNotice(x));
     // What a curator found where the source annotation does not describe the structure - an apo
@@ -1145,12 +1142,11 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
     const copies = receptorCopies[x.pdb_id];
     if (copies) detail.appendChild(el("p", { class: "notice curation-note receptor-copies-note" }, [
       el("strong", { text: t("receptor_copies_title") + " " }),
-      t("receptor_copies_text", { n: copies.copies_assembly_1, chains: copies.chains_assembly_1.join(", ") }) + " ",
-      el("a", { href: "https://www.rcsb.org/3d-view/" + x.pdb_id + "/1", target: "_blank", rel: "noopener",
-        text: t("receptor_copies_link", { pdb: x.pdb_id }) })]));
+      // The viewer draws the other copies now (Display - Receptor dimer), so the note points there.
+      t("receptor_copies_text", { n: copies.copies_assembly_1, chains: copies.chains_assembly_1.join(", ") })]));
     for (const note of x.curation_notes || [])
       detail.appendChild(el("p", { class: "notice curation-note" }, [
-        el("strong", { text: t("curation_note") + " " }), note[getLang()] || note.en]));
+        el("strong", { text: t(note.label === "note" ? "plain_note" : "curation_note") + " " }), note[getLang()] || note.en]));
     detail.appendChild(el("div", { class: "detail-tags" }, [
       el("span", { class: "chip", text: plainName(x.receptor_family_name || "—") }),
       el("span", { class: "chip", text: stateLabel(x.structural_state || "unknown") }),
@@ -1195,7 +1191,7 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
     detail.append(sourcesSection, evidenceSection, pocketSection);
     const seq = ++detailSeq;
     drawEvidence(x, evidenceSection, seq);
-    drawPocket(x, o.binding_site_class, pocketSection, seq, sourcesSection);
+    drawPocket(x, o.binding_site_class, pocketSection, seq);
   }
 
   async function drawEvidence(x, section, seq) {
@@ -1214,12 +1210,12 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
     // Structural evidence first, then functional, so the row order matches how the claim is built.
     rows.sort((a, b) => (a.tier || "").localeCompare(b.tier || ""));
     const table = el("table", { class: "data compact evidence" });
-    // The membership column decides whether a row puts this structure in a panel, which is not
-    // obvious from a tick mark; the header carries the explanation.
+    /* No "panel membership" column: it said whether a row puts the structure in a transducer panel, and
+       read as if it were about the pocket ("the panel's shared pocket" is a different thing). The data
+       and the exports keep the field; the table no longer shows it. */
     table.appendChild(el("thead", {}, el("tr", {}, [
       el("th", { text: t("ev_col_pathway") }), el("th", { text: t("ev_col_evidence") }),
-      el("th", { text: t("ev_col_assay") }), el("th", { text: t("ev_col_source") }),
-      el("th", {}, [el("span", { text: t("ev_col_membership") }), metricHelp(t("ev_membership_help"))])
+      el("th", { text: t("ev_col_assay") }), el("th", { text: t("ev_col_source") })
     ])));
     const body = el("tbody");
     for (const row of rows) {
@@ -1243,10 +1239,7 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
           el("span", { text: detailText ? " - " + detailText : "" })]),
         el("td", {}, source.url
           ? el("a", { href: source.url, target: "_blank", rel: "noopener", text: sourceLabel })
-          : el("span", { class: "muted", text: "—" })),
-        el("td", {}, el("span", { class: row.panel_membership ? "member-yes" : "member-no",
-          text: (row.panel_membership ? "✓ " : "✗ ") +
-            t(row.panel_membership ? "ev_member_yes" : "ev_member_no") }))
+          : el("span", { class: "muted", text: "—" }))
       ]));
     }
     table.appendChild(body);
@@ -1259,7 +1252,7 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
   // already clicked a different structure.
   let detailSeq = 0;
   let pocketAsTable = false;
-  async function drawPocket(x, siteClass, section, seq, overlapTarget) {
+  async function drawPocket(x, siteClass, section, seq) {
     section.append(el("h3", { text: t("pocket_by_segment") }),
       el("p", { class: "muted", text: t("loading") }));
     let record = null, core = null, positions = null;
@@ -1294,17 +1287,8 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
     section.appendChild(el("p", { class: "muted small", text:
       record.n_contacts + " " + t("contacts_short") + " · " +
       record.n_mapped + " " + t("panel_mapped_contacts") }));
-    if (core && core.size) {
-      const mapped = (record.segments || []).flatMap(s => s.residues || [])
-        .filter(r => r.generic_number);
-      const shared = mapped.filter(r => core.has(r.generic_number)).length;
-      // Belongs with the sources block in the reference layout, not above the residue cards.
-      (overlapTarget || section).appendChild(el("p", { class: "panel-overlap" }, [
-        el("span", { class: "panel-overlap-label", text: t("panel_overlap_label") }),
-        el("strong", { text: t("panel_overlap_value",
-          { shared, total: mapped.length, percent: Math.round(CORE_PREVALENCE * 100) }) })
-      ]));
-    }
+    // No "overlap with the panel's shared pocket" count here any more (removed at the reader's request);
+    // the residue cards still mark the positions the panel shares.
     // The threshold hides positions the panel rarely touches. Residues with no generic mapping
     // have no panel prevalence to judge, so they are never hidden - we cannot claim they are rare.
     const minPrevalence = filters.contactThreshold || 0;
@@ -1781,45 +1765,83 @@ export async function evidence(root, slug, openOnly) {
 export async function methods() {
   const wrap = el("section", { class: "view prose" });
   wrap.appendChild(el("h2", { text: t("nav_methods") }));
+  // Counts are read from the release's manifest, so the page cannot go stale when the universe grows.
+  const m = await L.loadManifest();
+  // Items awaiting a human curator's decision, as the review gate counts them (the family cards
+  // count the required items the owner's source review has not resolved, a smaller set).
+  const gate = await RG.globalIndex();
+  const open = gate && gate.counts ? gate.counts.human_review_required_items : 0;
+  const tr = getLang() === "tr";
+  const nOpen = open.toLocaleString(tr ? "tr" : "en");
+  wrap.appendChild(el("p", { text: tr
+    ? "Bu sayfa atlasa hangi yapıların ve açıklamaların girdiğini, temasların ve özet değerlerin nasıl hesaplandığını ve yorumu etkileyen sınırlamaları açıklar. Yöntemler bu atlas sürümünü anlatır; kaynaklara özgü yeniden kullanım koşulları Veri kaynakları sayfasındadır."
+    : "This page explains which structures and annotations are included, how contacts and summary values are calculated, and which limitations affect interpretation. The methods describe the current atlas release; source-specific reuse terms are listed under Data sources." }));
+  // [English heading, English text, Turkish heading, Turkish text]
   const items = [
-    ["Class A universe", "1,358 deposited structures across 11 GPCRdb major families, taken from the frozen Phase 1 universe. No filter on species, method or resolution."],
-    ["Taxonomy", "Read at build time from the GPCRdb Class A tree; the family list is never hard-coded."],
-    ["Structure and entity normalization", "Structure-anchored records with a complete entity inventory; water is summarised, never inventoried per molecule."],
-    ["Ligand entity model", "A ligand may be a non-polymer component, a whole polymer chain, a polymer segment, a receptor segment or a covalent adduct. A ligand is pharmacological only when a per-structure source annotation says so."],
-    ["Apo assignment", "Apo is never inferred from the absence of non-polymer components; it requires positive source evidence."],
-    ["Receptor and generic mapping", "auth_seq_id → label_seq_id → UniProt position → GPCRdb generic number, with three candidate routes scored against observed residue identity and an 0.80 agreement floor."],
-    ["Contact definition", "Exact minimum heavy-atom distance between receptor and ligand, hydrogens excluded, deterministic altloc policy."],
-    ["Thresholds", "4.0, 4.5 and 5.0 Å are derived from the exact distance; nothing is rounded at generation time."],
-    ["Lipid and transducer contacts in the viewer", "Membrane lipids and detergents are taken from the deposited model where a heavy atom lies within 6.0 Å of a receptor heavy atom; G protein and arrestin chains are taken whole as backbone, with complete residues within 8.0 Å of the receptor. When either layer is switched on, a receptor residue is shown as a contact when any of its heavy atoms lies within 4.0 Å of a heavy atom of the lipid or the transducer (exact distance, hydrogens excluded). The interaction lines are NGL's interaction detection with the same settings as the ligand's: hydrogen bond donor-acceptor ≤3.6 Å (sulfur ≤4.1 Å) within 45° angle limits, hydrophobic carbon-carbon ≤4.2 Å, π-stacking ring centroids ≤5.5 Å (offset ≤2.0 Å, angle ≤30°), ionic ≤5.0 Å, cation-π ≤6.0 Å, halogen bond ≤4.0 Å, weak hydrogen bonds included. These are geometric criteria on deposited coordinates, not interaction energies."],
-    ["Site-class separation", "Small-molecule pockets and polymer interfaces are different analysis objects and never share a denominator."],
-    ["Polymer interface model", "Residue-pair contacts with ligand residue identity preserved; the ligand is never reduced to a bag of atoms."],
-    ["Motif extraction", "Eight core motifs defined by 21 generic positions; residue identity is measured, not assumed."],
-    ["Structural-state normalization", "State comes from the source annotation only; it is never derived from motif geometry."],
-    ["Aggregation unit", "receptor accession × species × normalized ligand identity × ligand form × binding-site class × structural state."],
-    ["Weighting", "Unit-weighted continuous contact fraction is the default; four alternatives are tabulated."],
-    ["Denominators", "Every record declares its denominator; a zero denominator yields NA, never 0%."],
-    ["Mutation sensitivity", "Cohorts are provided; a structure carrying mutations is never excluded wholesale."],
-    ["Coverage warnings", "Seven coverage dimensions and ten machine-readable warning types from the Phase 4 freeze."],
-    ["Evidence adjudication versus human curation", "Adjudication was performed from sources by the pipeline. It is not human curation, and no accuracy figure is reported."],
-    ["Public-beta review gate", "Pooled public-beta summaries are review-gated: an observation or structure slot is excluded where an unresolved review item can change receptor identity, ligand identity, site classification, coordinate context or aggregation eligibility. Metadata-only items stay visible and remove nothing. Most open items change no pooled metric, and the gate is applied per item rather than per structure."],
-    ["Limitations", "189 evidence items still require human review; 103 binding-site classes and 26 receptor-instance mappings remain unresolved and are excluded from pooled aggregation. No accuracy figure exists for the automated adjudication, and none can be computed until human decisions exist."]
+    ["Included structures", `This release includes ${m.totals.structures.toLocaleString(tr ? "tr" : "en")} deposited structures from ${m.family_count} major Class A GPCR families in the GPCRdb taxonomy. Structures are not excluded by species, experimental method or resolution; use the page filters to restrict these.`,
+     "Dahil edilen yapılar", `Bu sürüm, GPCRdb sınıflandırmasındaki ${m.family_count} ana Class A GPCR ailesinden ${m.totals.structures.toLocaleString(tr ? "tr" : "en")} PDB yapısını içerir. Yapılar tür, deneysel yöntem ya da çözünürlüğe göre elenmez; bunları sınırlamak için sayfa filtrelerini kullanın.`],
+    ["Taxonomy", "Family assignments follow the GPCRdb Class A taxonomy available when this release was prepared.",
+     "Sınıflandırma", "Aile atamaları, bu sürüm hazırlanırken geçerli olan GPCRdb Class A sınıflandırmasını izler."],
+    ["Structures and entities", "Each PDB entry is represented with its receptor, ligands and other molecular entities. Water is summarised rather than listed molecule by molecule.",
+     "Yapılar ve bileşenler", "Her PDB kaydı reseptörü, ligandları ve diğer moleküler bileşenleriyle temsil edilir. Su molekülleri tek tek listelenmez, özetlenir."],
+    ["Ligands", "A ligand may be a small molecule, a whole polymer chain, a polymer segment, a segment of the receptor itself or a covalent adduct. A ligand is shown as pharmacological only when a source annotation for that structure says so.",
+     "Ligandlar", "Bir ligand küçük bir molekül, bütün bir polimer zinciri, bir polimer segmenti, reseptörün kendi bir segmenti ya da kovalent bir katılma ürünü olabilir. Bir ligand yalnızca o yapıya ait bir kaynak açıklaması öyle diyorsa farmakolojik olarak gösterilir."],
+    ["Apo structures", "A structure is labelled apo only when its source record or a check of the deposited coordinates shows that no pharmacological ligand is present. The absence of a small molecule alone is not enough.",
+     "Apo yapılar", "Bir yapı yalnızca kaynak kaydı ya da kayıtlı koordinatların incelenmesi farmakolojik ligand bulunmadığını gösterdiğinde apo olarak etiketlenir. Küçük bir molekülün bulunmaması tek başına yeterli değildir."],
+    ["Residue numbering", "Residues are mapped from the deposited numbering to UniProt positions and GPCRdb generic numbers. A mapping is used only when it agrees with the observed residues at 80% or more; segments of an inserted fusion protein are left unnumbered. Where no mapping is reliable, positions are shown as unavailable rather than given a possibly wrong generic number. Residue labels give the GPCRdb (UniProt) number and, where the deposition numbers the residue differently, the deposited number as well (e.g. W253 · PDB 1253).",
+     "Kalıntı numaralandırması", "Kalıntılar PDB'deki numaralandırmadan UniProt konumlarına ve GPCRdb jenerik numaralarına eşlenir. Bir eşleme yalnızca gözlenen kalıntılarla en az %80 uyuşuyorsa kullanılır; araya eklenmiş bir füzyon proteininin kalıntıları numarasız bırakılır. Güvenilir bir eşleme yoksa konumlar, muhtemelen yanlış bir jenerik numara verilmek yerine eşlenemedi olarak gösterilir. Kalıntı etiketleri GPCRdb (UniProt) numarasını ve PDB kaydı kalıntıyı farklı numaralandırıyorsa PDB numarasını da verir (ör. W253 · PDB 1253)."],
+    ["Contacts", "A receptor–ligand contact is the shortest distance between their non-hydrogen atoms in the deposited coordinates. Where an atom has alternative positions, one is chosen by a fixed rule.",
+     "Temaslar", "Bir reseptör–ligand teması, PDB koordinatlarındaki hidrojen dışı atomları arasındaki en kısa mesafedir. Bir atomun alternatif konumları varsa sabit bir kuralla biri seçilir."],
+    ["Thresholds", "Contact summaries are available at 4.0, 4.5 and 5.0 Å. Distances are calculated exactly and are not rounded before they are compared with a threshold.",
+     "Eşikler", "Temas özetleri 4,0, 4,5 ve 5,0 Å için verilir. Mesafeler tam olarak hesaplanır ve bir eşikle karşılaştırılmadan önce yuvarlanmaz."],
+    ["Lipid and transducer contacts in the viewer", "Membrane lipids and detergents within 6.0 Å of the receptor, and G protein and arrestin chains within 8.0 Å, can be shown in the viewer. A receptor residue is shown as a contact when any of its heavy atoms lies within 4.0 Å of a heavy atom of the lipid or transducer. Interaction lines use the same criteria as for ligands: hydrogen bond donor–acceptor ≤ 3.6 Å (sulfur ≤ 4.1 Å) within 45° angle limits, hydrophobic carbon–carbon ≤ 4.2 Å, π-stacking ring centroids ≤ 5.5 Å (offset ≤ 2.0 Å, angle ≤ 30°), ionic ≤ 5.0 Å, cation–π ≤ 6.0 Å, halogen bond ≤ 4.0 Å, weak hydrogen bonds included. These are geometric criteria on deposited coordinates, not interaction energies.",
+     "Görüntüleyicide lipit ve iletici temasları", "Reseptöre 6,0 Å içindeki membran lipitleri ve deterjanlar ile 8,0 Å içindeki G proteini ve arrestin zincirleri görüntüleyicide gösterilebilir. Bir reseptör kalıntısı, ağır atomlarından herhangi biri lipitin ya da iletici zincirinin bir ağır atomuna 4,0 Å içindeyse temas olarak gösterilir. Etkileşim çizgileri ligandlarla aynı ölçütleri kullanır: hidrojen bağı verici–alıcı ≤ 3,6 Å (kükürt ≤ 4,1 Å) 45° açı sınırlarıyla, hidrofobik karbon–karbon ≤ 4,2 Å, π-istifleme halka merkezleri ≤ 5,5 Å (kayma ≤ 2,0 Å, açı ≤ 30°), iyonik ≤ 5,0 Å, katyon–π ≤ 6,0 Å, halojen bağı ≤ 4,0 Å, zayıf hidrojen bağları dahil. Bunlar PDB koordinatları üzerindeki geometrik ölçütlerdir, etkileşim enerjisi değildir."],
+    ["Binding-site classes", "Small-molecule pockets and polymer interfaces are analysed separately and never share a denominator, so a peptide interface does not dilute a small-molecule pocket statistic.",
+     "Bağlanma bölgesi sınıfları", "Küçük molekül cepleri ve polimer arayüzleri ayrı analiz edilir ve asla aynı paydayı paylaşmaz; böylece bir peptit arayüzü küçük molekül cebi istatistiğini seyreltmez."],
+    ["Polymer interfaces", "Contacts with a peptide or protein ligand are recorded residue by residue, so you can see which ligand residue touches which receptor position.",
+     "Polimer arayüzleri", "Peptit ya da protein ligandlarla temaslar kalıntı kalıntı kaydedilir; hangi ligand kalıntısının hangi reseptör konumuna dokunduğunu görebilirsiniz."],
+    ["Motifs", "Eight core motifs are defined by 21 generic positions. The residue each structure carries at these positions is read from its coordinates, not assumed from the motif name.",
+     "Motifler", "Sekiz çekirdek motif 21 jenerik konumla tanımlanır. Her yapının bu konumlarda taşıdığı kalıntı, motif adından varsayılmaz, koordinatlarından okunur."],
+    ["Structural state", "The active, intermediate or inactive state comes from the source annotation; it is not inferred from motif geometry.",
+     "Yapısal durum", "Aktif, ara ya da inaktif durum kaynak açıklamasından gelir; motif geometrisinden çıkarılmaz."],
+    ["Grouping repeated structures", "Structures are grouped when they share receptor, species, ligand identity and form, binding-site class and structural state. Summaries count each group once by default, so heavily studied receptor–ligand pairs do not dominate them.",
+     "Tekrarlanan yapıların gruplanması", "Reseptörü, türü, ligand kimliği ve biçimi, bağlanma bölgesi sınıfı ve yapısal durumu aynı olan yapılar gruplanır. Özetler varsayılan olarak her grubu bir kez sayar; böylece çok çalışılmış reseptör–ligand çiftleri özetlere hâkim olmaz."],
+    ["Weighting", "The default contact value is the contact fraction with each group weighted equally; four alternative weightings are given in the downloadable tables.",
+     "Ağırlıklandırma", "Varsayılan temas değeri, her grubun eşit ağırlıkla sayıldığı temas oranıdır; indirilebilen tablolarda dört alternatif ağırlıklandırma da verilir."],
+    ["Denominators", "Every value states its denominator. A value with no structures behind it is shown as NA, never as 0%.",
+     "Paydalar", "Her değer paydasını belirtir. Arkasında hiç yapı olmayan bir değer 0% olarak değil, NA olarak gösterilir."],
+    ["Engineered mutations", "Structures carrying engineered mutations are kept; the affected positions are flagged, and the tables let you compare results with and without them.",
+     "Mühendislik mutasyonları", "Mühendislik mutasyonu taşıyan yapılar korunur; etkilenen konumlar işaretlenir ve tablolar sonuçları bu yapılarla ve onlarsız karşılaştırmanıza olanak verir."],
+    ["Coverage warnings", "Values carry warnings where coverage is thin, for example few receptors or few structures behind a number; seven aspects of coverage are checked.",
+     "Kapsam uyarıları", "Kapsamın zayıf olduğu değerler uyarı taşır; örneğin bir sayının arkasında az reseptör ya da az yapı varsa. Kapsamın yedi yönü denetlenir."],
+    ["Where the annotations come from", "Ligand names, roles and modes of action are taken from GPCRdb and the RCSB PDB entry of each structure; binding-site classes follow the ligand's contacts. For a conclusion that rests on one annotation, please consult the primary publication linked on the structure page.",
+     "Açıklamaların kaynağı", "Ligand adları, rolleri ve etki biçimleri her yapının GPCRdb ve RCSB PDB kaydından alınır; bağlanma bölgesi sınıfları ligandın temaslarına dayanır. Tek bir açıklamaya dayanan bir sonuç için lütfen yapı sayfasında bağlantısı verilen birincil yayına başvurun."],
+    ["How unresolved records affect summaries", "Records whose open review could change receptor identity, ligand identity, binding-site class, coordinate context or grouping are excluded from pooled summaries until resolved. Records with metadata-only questions stay in the summaries and are shown with a warning.",
+     "Çözülmemiş kayıtların özetlere etkisi", "Açık incelemesi reseptör kimliğini, ligand kimliğini, bağlanma bölgesi sınıfını, koordinat bağlamını ya da gruplamayı değiştirebilecek kayıtlar, çözülene kadar havuzlanmış özetlerden dışlanır. Yalnızca üst veriyle ilgili soruları olan kayıtlar özetlerde kalır ve bir uyarıyla gösterilir."],
+    ["Limitations", `The pooled-summary rules count ${nOpen} records as unresolved; records with an unresolved receptor mapping or binding-site class are left out of pooled summaries. Treat automated annotations as provisional and consult the linked primary source for conclusions that depend on them.`,
+     "Sınırlamalar", `Havuzlanmış özet kuralları ${nOpen} kaydı çözülmemiş sayar; reseptör eşlemesi ya da bağlanma bölgesi sınıfı çözülmemiş kayıtlar havuzlanmış özetlerin dışında tutulur. Otomatik açıklamaları geçici kabul edin ve onlara dayanan sonuçlar için bağlantı verilen birincil kaynağa bakın.`]
   ];
-  for (const [h, b] of items) { wrap.appendChild(el("h3", { text: h })); wrap.appendChild(el("p", { text: b })); }
+  // With no record left unresolved, the rule for unresolved records changes nothing on the page and
+  // its two entries are not shown (owner review, 2026-11-30).
+  const UNRESOLVED_ONLY = new Set(["How unresolved records affect summaries", "Limitations"]);
+  for (const [he, be, ht, bt] of items) {
+    if (open === 0 && UNRESOLVED_ONLY.has(he)) continue;
+    wrap.appendChild(el("h3", { text: tr ? ht : he })); wrap.appendChild(el("p", { text: tr ? bt : be }));
+  }
   const idx = await RG.globalIndex();
-  if (idx) {
+  if (idx && open > 0) {
+    // The rule itself is stated in the list above; the payload's own explanation used the release's
+    // internal name for it ("public-beta review gate"), so only the counts are shown here.
     wrap.appendChild(el("h3", { text: t("rg_heading") }));
-    wrap.appendChild(el("p", { text: idx["explanation_" + getLang()] || idx.explanation_en }));
-    wrap.appendChild(el("p", { class: "muted small",
-      text: idx["policy_wording_" + getLang()] || idx.policy_wording_en }));
     const c = idx.counts || {}, e = idx.effect_counts_open_items || {};
     const tbl = el("table", { class: "data" });
     const tb = el("tbody");
     for (const [k, v] of [
       [t("review_items"), c.human_review_required_items],
-      ["exclude_from_public_beta_pooled_analysis", e.exclude_from_public_beta_pooled_analysis || 0],
-      ["already_excluded", e.already_excluded || 0],
-      ["warning_only", e.warning_only || 0],
-      ["no_effect", e.no_effect || 0],
+      [tr ? "Havuzlanmış özetlerden dışlanan" : "Excluded from pooled summaries", e.exclude_from_public_beta_pooled_analysis || 0],
+      [tr ? "Başka bir veri kalitesi nedeniyle zaten dışlanmış" : "Already excluded for another data-quality reason", e.already_excluded || 0],
+      [tr ? "Uyarıyla dahil edilen" : "Included with a warning", e.warning_only || 0],
+      [tr ? "Gösterilen sonuçlara etkisi yok" : "No effect on displayed results", e.no_effect || 0],
       [t("rg_removed_units"), c.units_removed],
       [t("rg_modified_units"), c.units_modified]])
       tb.appendChild(el("tr", {}, [el("th", { scope: "row", text: String(k) }),
@@ -1839,7 +1861,7 @@ export async function sources() {
     t("sr_fields"), t("sr_licence"), t("sr_transform")].map(h => el("th", { text: h })))));
   const roleBody = el("tbody");
   // Coordinates first, then annotation, pharmacology, chemistry, and the bundled viewer last -
-  // the order the data actually flows through the pipeline. Unlisted sources fall in alphabetically.
+  // the order the data flows into the atlas. Unlisted sources fall in alphabetically.
   const ORDER = ["rcsb", "gpcrdb", "gtopdb", "chembl", "bindingdb", "pubchem", "unichem",
     "uniprot", "ngl"];
   const rank = key => { const i = ORDER.indexOf(key); return i < 0 ? ORDER.length : i; };
@@ -1863,8 +1885,12 @@ export async function sources() {
   }
   roleTable.appendChild(roleBody); wrap.appendChild(roleTable);
 
-  // Licence verification is a separate claim from the licence itself: it records whether this
-  // project confirmed the terms first-hand or is repeating what the owner supplied.
+  // Where each licence statement comes from, said as what the reader should do with it.
+  const TERMS_SOURCE = {
+    verified_by_this_project: ["Checked against the provider's own documentation.",
+      "Sağlayıcının kendi belgelerinden kontrol edildi."],
+    owner_provided_official_verification: ["Reproduced from the provider's official documentation. Confirm the current terms on the provider's website before redistributing.",
+      "Sağlayıcının resmî belgelerinden aktarıldı. Yeniden dağıtmadan önce güncel koşulları sağlayıcının web sitesinden doğrulayın."]};
   wrap.appendChild(el("h3", { text: t("sr_verification") }));
   const verify = el("table", { class: "data" });
   verify.appendChild(el("thead", {}, el("tr", {}, [t("sr_source"), t("sr_licence"),
@@ -1876,16 +1902,21 @@ export async function sources() {
     el("td", {}, typeof s.licence === "string" ? el("span", { text: s.licence })
       : el("ul", { class: "field-list" }, Object.entries(s.licence || {}).map(([k, v]) =>
           el("li", { text: k.replace(/_/g, " ") + ": " + v })))),
-    el("td", { class: "small", text: s.verification_method })]));
+    el("td", { class: "small", text: (TERMS_SOURCE[s.status] || [])[lang === "tr" ? 1 : 0] || s.verification_method })]));
   verify.appendChild(vb); wrap.appendChild(verify);
 
+  // Release limitations, said as their effect on the reader rather than as the release's checklist.
+  const LIMITS = {
+    DERIVED_DATA_REVIEW_STATUS: ["Derived data", "Some derived records may be left out of downloadable releases while their redistribution terms are confirmed. Source links in the interface are not affected.",
+      "Türetilmiş veri", "Bazı türetilmiş kayıtlar, yeniden dağıtım koşulları doğrulanana kadar indirilebilir sürümlerin dışında tutulabilir. Arayüzdeki kaynak bağlantıları bundan etkilenmez."],
+    STABLE_CURATED_RELEASE_GATE: ["Validation", "Annotations follow the source databases, and the contact rule has been tested against reference data in one receptor family and binding-site class.",
+      "Doğrulama", "Açıklamalar kaynak veritabanlarını izler; temas kuralı bir reseptör ailesinde ve bir bağlanma bölgesi sınıfında referans veriye karşı sınanmıştır."]};
   wrap.appendChild(el("h3", { text: t("sr_release_gates") }));
-  wrap.appendChild(el("ul", {}, (d.release_gates || []).map(g =>
-    // The label, not the record key: `odbl_sharealike_derived_data_review` is how the pipeline
-    // names it, and putting that on the page reads as a leaked variable.
-    el("li", {}, [el("strong", { text: g.label || g.gate }),
-      el("span", { class: "muted", text: " - " + t("gate_" + g.status) }),
-      el("span", { text: ": " + g.note })]))));
+  wrap.appendChild(el("ul", {}, (d.release_gates || []).map(g => {
+    const x = LIMITS[g.gate];
+    return el("li", {}, x ? [el("strong", { text: lang === "tr" ? x[2] : x[0] }), el("span", { text: ": " + (lang === "tr" ? x[3] : x[1]) })]
+      : [el("strong", { text: g.label || g.gate }), el("span", { text: ": " + g.note })]);
+  })));
   return wrap;
 }
 export async function references(root, slug) {
@@ -1994,16 +2025,16 @@ export async function cite(root, pdb, slug) {
          names this release exactly, and the concept DOI is offered beside it for citing whichever
          release is current. */
       const doi = rm.doi_version || rm.doi_concept;
-      const text = "Class A GPCR Atlas, version " + m.version + " (pre-release). Data freeze " +
-        m.data_version + (doi ? ". https://doi.org/" + doi : "") + ".";
+      // The release version, not the payload build's (manifest "version" is the build schema's).
+      const text = "Class A GPCR Atlas, version " + (rm.version || m.version) +
+        (doi ? ". https://doi.org/" + doi : "") + ".";
       if (rm.doi_concept) {
+        // A release is cited by its version DOI once Zenodo has minted one; until then, by the concept DOI.
+        const link = (label, id) => [el("span", { text: t(label) + " " }),
+          el("a", { href: "https://doi.org/" + id, target: "_blank", rel: "noopener", text: id })];
         const dois = el("p", { class: "muted" }, [
-          el("span", { text: t("cite_doi_version") + " " }),
-          el("a", { href: "https://doi.org/" + rm.doi_version, target: "_blank", rel: "noopener",
-            text: rm.doi_version }),
-          el("span", { text: " · " + t("cite_doi_concept") + " " }),
-          el("a", { href: "https://doi.org/" + rm.doi_concept, target: "_blank", rel: "noopener",
-            text: rm.doi_concept })]);
+          ...(rm.doi_version ? [...link("cite_doi_version", rm.doi_version), el("span", { text: " · " })] : []),
+          ...link("cite_doi_concept", rm.doi_concept)]);
         body.appendChild(dois);
         body.appendChild(el("p", { class: "muted small",
           text: rm["doi_note_" + lang] || rm.doi_note_en || "" }));
@@ -2122,13 +2153,14 @@ export async function guide(root) {
 
   wrap.appendChild(el("div", { class: "guide-caution" }, [
     el("h3", { text: t("guide_caution_title") }),
-    el("ul", {}, ["guide_caution_geometry", "guide_caution_annotation", "guide_caution_curation",
+    el("ul", {}, ["guide_caution_geometry", "guide_caution_annotation",
                   "guide_caution_absence"].map(k => el("li", { text: t(k) })))]));
 
   const panels = [
     ["families", ["read", "use", "limit"]],
     ["structure", ["read", "use", "limit"]],
     ["viewer", ["read", "use", "limit"]],
+    ["superpose", ["read", "use", "limit"]],
     ["partners", ["read", "use", "limit"]],
     ["panels", ["read", "use", "limit"]],
     ["motifsearch", ["read", "use", "limit"]],

@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 
 from common.canonical import write_json, PARSER_VERSION            # noqa: E402
-from common.http import utc_now                                    # noqa: E402
+from common.http import utc_now, retrieved_at                      # noqa: E402
 
 ENDPOINT = "https://data.rcsb.org/graphql"
 UA = "class-a-gpcr-atlas/2.0 (Phase 2 entity inventory; contact via repository)"
@@ -134,7 +134,14 @@ def main() -> int:
                       if "rcsb_unresolved" in s["qc_flags"])
     CACHE.mkdir(parents=True, exist_ok=True)
 
-    batches = [ids[i:i + args.batch] for i in range(0, len(ids), args.batch)]
+    # The RCSB-only structures (build_rcsb_supplement.py) are batched after the GPCRdb ones, not
+    # interleaved: interleaved, they shift every batch, every cache key misses, and the frozen
+    # structures are fetched again with whatever RCSB serves today.
+    only = {s["pdb_id"] for s in uni["structures"] if s.get("gpcrdb_structure_record", {}).get("source") == "rcsb_only"
+            or "rcsb_only_pending_review" in s["qc_flags"]}
+    core = [i for i in ids if i not in only]; extra = [i for i in ids if i in only]
+    batches = ([core[i:i + args.batch] for i in range(0, len(core), args.batch)] +
+               [extra[i:i + args.batch] for i in range(0, len(extra), args.batch)])
     entries: dict[str, dict] = {}
     provenance: list[dict] = []
     failures: list[dict] = []
@@ -152,7 +159,8 @@ def main() -> int:
                 cpath.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
         rec = {
             "provider": "RCSB PDB", "operation": "graphql:Entities", "endpoint": ENDPOINT,
-            "entry_ids": batch, "batch_index": i, "retrieved_at": utc_now(),
+            "entry_ids": batch, "batch_index": i,
+            "retrieved_at": retrieved_at(cpath) if cache_hit else utc_now(),
             "cache_path": str(cpath.relative_to(ROOT)), "cache_hit": cache_hit,
             "retry_count": tries, "success": payload is not None, "error_message": err,
         }

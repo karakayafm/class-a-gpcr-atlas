@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/class-a-gpcr-atlas/schemas/phase5/receptor_catalogue.schema.json",
+  "title": "Receptor catalogue for identifying uploaded structures",
+  "description": "Every catalogue receptor's sequence and transmembrane spans in one file: what the browser aligns an uploaded chain against to propose the reference receptor.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "scope",
+    "sources",
+    "retrieved_at",
+    "licence",
+    "columns",
+    "receptor_count",
+    "receptors"
+  ],
+  "properties": {
+    "schema": {
+      "const": "receptor_catalogue"
+    },
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "scope": {
+      "type": "string",
+      "minLength": 40
+    },
+    "sources": {
+      "type": "object"
+    },
+    "retrieved_at": {
+      "type": "object"
+    },
+    "licence": {
+      "type": "string"
+    },
+    "columns": {
+      "const": [
+        "entry_name",
+        "receptor_name",
+        "gene_symbol",
+        "species",
+        "atlas_structures",
+        "sequence",
+        "tm_spans",
+        "generic_positions",
+        "generic_spans"
+      ]
+    },
+    "receptor_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "receptors": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 9,
+        "maxItems": 9,
+        "prefixItems": [
+          {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          {
+            "type": "string",
+            "pattern": "^[A-Z]+$"
+          },
+          {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          {
+            "type": "integer",
+            "minimum": 0
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

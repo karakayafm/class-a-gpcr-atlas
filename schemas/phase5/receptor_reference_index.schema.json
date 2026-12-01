@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/class-a-gpcr-atlas/schemas/phase5/receptor_reference_index.schema.json",
+  "title": "GPCRdb reference sequences: index",
+  "description": "One row per receptor in the catalogue (every human Class A receptor GPCRdb lists, olfactory receptors excepted, plus every receptor the atlas has structures for); used to identify and number structures a reader uploads, by sequence alignment.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "source",
+    "licence",
+    "catalogue",
+    "retrieved_at",
+    "method_note",
+    "receptor_count",
+    "receptors"
+  ],
+  "properties": {
+    "schema": {
+      "const": "receptor_reference_index"
+    },
+    "schema_version": {
+      "const": "1.1.0"
+    },
+    "source": {
+      "type": "string"
+    },
+    "licence": {
+      "type": "string"
+    },
+    "retrieved_at": {
+      "type": "object"
+    },
+    "method_note": {
+      "type": "string",
+      "minLength": 40
+    },
+    "receptor_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "receptors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "entry_name",
+          "receptor_name",
+          "gene_symbol",
+          "species",
+          "atlas_structures",
+          "length",
+          "generic_positions",
+          "file",
+          "bytes",
+          "sha256"
+        ],
+        "properties": {
+          "entry_name": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$"
+          },
+          "receptor_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "gene_symbol": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "species": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "generic_positions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+\\.json$"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "atlas_structures": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "catalogue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "bytes",
+        "sha256",
+        "scope",
+        "sources",
+        "retrieved_at",
+        "counts"
+      ],
+      "properties": {
+        "file": {
+          "const": "catalogue.json"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 40
+        },
+        "sources": {
+          "type": "object"
+        },
+        "retrieved_at": {
+          "type": "object"
+        },
+        "counts": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

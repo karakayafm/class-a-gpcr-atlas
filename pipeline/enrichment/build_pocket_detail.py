@@ -14,6 +14,7 @@ import jsonschema
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 from common import curated_copies                          # noqa: E402
+from common.expected import universe_count                # noqa: E402
 from common.generic_numbers import display_generic_number  # noqa: E402
 
 UNIVERSE = ROOT / "data/normalized/class_a_structure_universe.json"
@@ -106,6 +107,11 @@ def main() -> None:
                     "ligand_residue_name": row.get("ligand_residue_name"),
                     "closest_receptor_atom": row.get("closest_receptor_atom"),
                     "closest_ligand_atom": row.get("closest_ligand_atom"),
+                    # GPCRdb's (UniProt) number where the deposition numbers the residue otherwise
+                    # (9EAH W253 is deposited as 1253); the panel shows both.
+                    **({"uniprot_position": int(row["receptor_uniprot_position"])}
+                       if row.get("receptor_uniprot_position") and
+                       str(row["receptor_uniprot_position"]) != str(row["receptor_auth_seq_id"]) else {}),
                 })
             segments = []
             for segment in sorted(groups, key=segment_key):
@@ -143,8 +149,8 @@ def main() -> None:
         output_index[family_id] = {"file": path.name, "bytes": size,
                                    "structures": len(structures)}
 
-    if len(built_records) != 1358:
-        raise RuntimeError(f"expected 1358 structures, built {len(built_records)}")
+    if len(built_records) != universe_count():
+        raise RuntimeError(f"expected {universe_count()} structures, built {len(built_records)}")
     candidates = sorted(pdb_id for pdb_id, rows in nearest.items() if rows)
     sampled = random.Random(20260808).sample(candidates, 5)
     sample_results = []

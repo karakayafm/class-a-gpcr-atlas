@@ -136,10 +136,15 @@ def build(pdb, meta):
 
 
 def main():
+    global WEB, OVERLAY
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdb", nargs="*")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--web", type=Path, default=WEB,
+                    help="payload tree to read bundles from and write the overlay into "
+                         "(default: the published site/data/web; data/web for a build)")
     args = ap.parse_args()
+    WEB = args.web.resolve(); OVERLAY = WEB / "overlay"
     metas = {p.parent.name: json.loads(p.read_text()) for p in (WEB / "structures").glob("*/viewer_meta.json")}
     # Only bundles that show no lipid now; the rest already carry theirs.
     wanted = sorted(p for p in (args.pdb or metas) if p in metas and not (bundle_components(p) & LIPIDS))

@@ -16,6 +16,17 @@ the viewer loads them without any transformation and only when a layer asks for 
 The first two download each entry once into `data/cache/coordinates/` (the cache `build_bundles.py` reads)
 and record the source file's SHA-256 and the selection rule in their index.
 
+All three read and write the published tree (`site/data/web`) by default. For a build, run them on
+the build's own tree before the second Phase 5 pass places them in the site (`pipeline/run_pipeline.py`):
+
+```bash
+python3 pipeline/overlays/build_lipid_overlay.py --web data/web
+python3 pipeline/overlays/build_transducer_overlay.py --web data/web
+python3 pipeline/overlays/build_receptor_copies.py --web data/web
+```
+
+They query RCSB on every run, which is why they stay outside the offline pipeline sequence.
+
 ## Lipids
 
 Membrane lipids and detergents (component reference classes `membrane_lipid`, `detergent`) with a
@@ -35,7 +46,14 @@ Each file holds the backbone (N, CA, C, O) of every transducer residue - what a 
 and the whole residue wherever a heavy atom is within 8 Å of a receptor heavy atom, so the interface
 can be read and measured atom by atom. Files are gzip-compressed (NGL decompresses them on load);
 the index gives, per structure, each chain's subunit (`G alpha`, `G beta`, `G gamma`, `arrestin`)
-and description, the number of interface residues and the file size.
+and description, the number of interface residues and the file size. Where the bundle holds more than
+one receptor copy, `receptor_chain` names the copy the transducer is bound to; the viewer draws that
+copy when no ligand chooses one (9VPM and 9VPN have their G protein on R, and Q was drawn).
+
+Engineered and chimeric Gα chains often carry no transducer accession and a short name. The
+reference's patterns include those found by the owner review of 2026-11-28 ("engineered G13",
+"GNAS complex locus", "mini Gq", "Gaq", "Gq alpha", "Chimeric Gi protein": 8ZME, 9JCL, 9UK2, 9VUS,
+9VV6, 9X3Z, 9X40), which the layer had shown as Gβγ alone.
 
 The transducers stay out of the bundles by design: they would more than double most bundles, and
 the file is fetched only when the layer is switched on.

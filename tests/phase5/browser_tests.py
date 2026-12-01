@@ -53,9 +53,14 @@ def main()->int:
         ok=wait(c,"!!(window.__atlas && document.querySelector('.cards'))")
         check("load","shell boots and landing renders",ok)
         fams=c.eval("document.querySelectorAll('.cards .card').length")
-        check("load","11 family cards rendered",fams==11,str(fams))
-        pre=c.eval("document.getElementById('prerelease').textContent.length>40")
-        check("load","pre-release notice visible",bool(pre))
+        # One card per family the served manifest lists, read from the site under test.
+        want=c.eval("(()=>{const x=new XMLHttpRequest();x.open('GET','data/web/global/manifest.json',false);"
+                    "x.send();return JSON.parse(x.responseText).family_count})()")
+        check("load",f"{want} family cards rendered",fams==want,f"{fams} cards, manifest {want}")
+        # The pre-release banner and chip were removed before the live release (owner, 2026-11-30).
+        pre=c.eval("!document.getElementById('prerelease') && !document.getElementById('verchip')"
+                   " && !/pre-?release/i.test(document.querySelector('header.top').textContent)")
+        check("load","no pre-release banner or chip",bool(pre))
         reqs=c.eval("performance.getEntriesByType('resource').filter(r=>r.name.includes('/families/')).length")
         check("load","initial load fetches no family payload",reqs==0,str(reqs))
         bund=c.eval("performance.getEntriesByType('resource').filter(r=>r.name.includes('/structures/')).length")
@@ -75,26 +80,22 @@ def main()->int:
         check("routing","browser back works",back=="" or "landing" in back or "ca-001-006" not in back,back)
         c.eval("history.forward()",False); time.sleep(0.6)
         check("routing","browser forward works","ca-001-006" in c.eval("location.hash"))
-        c.eval("location.hash='#family=ca-001-006&view=contacts'",False)
-        ok=wait(c,"!!document.querySelector('table.data tbody tr')")
-        check("routing","pocket contacts route renders",ok)
-        metric=c.eval("document.querySelector('.metric-head h3').textContent")
-        check("metrics","default metric label shown","5 Å" in (metric or ""),metric)
-        c.eval("location.hash='#family=ca-001-003&view=interfaces'",False)
-        ok=wait(c,"!!document.querySelector('table.data tbody tr')")
-        check("routing","polymer interface route renders",ok)
-        txt=c.eval("document.querySelector('.view').textContent")
-        check("semantics","interface view avoids the word pocket in its terminology",
-              ("Arayüz" in txt or "Interface" in txt))
+        # The family contacts, interfaces, motifs and compare views were retired (app.js routes
+        # them to the structure list); the contact map and Find motif replaced them. A retired
+        # route must land on the family's structure list, not on an empty page.
+        for retired in ("contacts","interfaces","motifs"):
+            c.eval(f"location.hash='#family=ca-001-006&view={retired}'",False)
+            ok=wait(c,"location.hash.includes('view=structures') && !!document.querySelector('table.data tbody tr')")
+            check("routing",f"retired {retired} route lands on the structure list",ok,c.eval("location.hash"))
+        c.eval("location.hash='#family=ca-001-001&view=contactmap'",False)
+        ok=wait(c,"!!document.querySelector('.view') && document.querySelector('.view').textContent.length>200")
+        check("routing","contact map renders",ok)
         c.eval("location.hash='#view=nosuchview'",False); time.sleep(0.8)
         check("routing","unknown route shows a message",
               bool(c.eval("!!document.querySelector('.notice')")))
-        c.eval("location.hash='#family=ca-001-006&view=motifs'",False)
-        ok=wait(c,"!!document.querySelector('table.data tbody tr')")
-        check("routing","motif view renders",ok)
-        c.eval("location.hash='#view=compare'",False)
-        ok=wait(c,"!!document.querySelector('select')")
-        check("routing","compare view renders",ok)
+        c.eval("location.hash='#view=motiffind'",False)
+        ok=wait(c,"!!document.querySelector('.view') && document.querySelector('.view').textContent.length>200")
+        check("routing","Find motif renders",ok)
         c.eval("location.hash='#family=ca-001-006&view=evidence'",False)
         ok=wait(c,"!!document.querySelector('table.data')")
         check("routing","evidence view renders",ok)

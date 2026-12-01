@@ -18,9 +18,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 from common.canonical import canonical_dumps, content_sha256   # noqa: E402
 from common.http import utc_now                                # noqa: E402
+from common.expected import freeze_counts                      # noqa: E402
+from common.gpcrdb_vocab import ligand_annotations             # noqa: E402
 
 IN = ROOT / "data/intermediate"
 OUT = IN / "phase3"
+PHASE2 = freeze_counts(2)   # Phase 3 must keep every observation the Phase 2 freeze recorded
 RULE_VERSION = "phase3-rules-1.0.0"
 
 
@@ -130,7 +133,7 @@ def main() -> int:
     if not gate_a_ok:
         blockers.append("A_receptor_instance_chain")
 
-    # ------------------------------------------------------- B. Peptide no-nonpolymer 161/162
+    # ------------------------------------------------- B. Peptide no-nonpolymer: raw vs biological
     pep_zero = [s for s in S if s["major_family_id"] == "001_002"
                 and s["entity_counts"]["nonpolymer_entities"] == 0]
     served = [s for s in pep_zero if s["metadata_completeness"] == "complete"]
@@ -157,7 +160,10 @@ def main() -> int:
             "entity_counts.nonpolymer_entities carries the raw count; "
             "metadata_completeness carries whether a count was possible at all. They are "
             "separate fields and are never conflated."),
-        "closed": len(served) == 161 and len(pep_zero) == 162}
+        # Closed when the whole raw-vs-biological difference is structures RCSB could not serve.
+        "closed": all(s["metadata_completeness"] == "rcsb_metadata_absent"
+                      and s["structure_source_provenance"]["source_state"]["rcsb"] == "source_not_loaded"
+                      for s in unserved)}
     if not report["gates"]["B_peptide_no_nonpolymer"]["closed"]:
         blockers.append("B_peptide_no_nonpolymer")
 
@@ -169,7 +175,7 @@ def main() -> int:
     uni = json.loads((ROOT / "data/normalized/class_a_structure_universe.json")
                      .read_text(encoding="utf-8"))
     for u in uni["structures"]:
-        for a in (u["gpcrdb_structure_record"]["raw_ligand_annotation"] or []):
+        for a in ligand_annotations(u):
             if a.get("type") == "peptide":
                 ann_struct_peptide.add(u["pdb_id"])
             elif a.get("type") == "protein":
@@ -189,10 +195,10 @@ def main() -> int:
                                 "note": "annotation counts, i.e. annotations not structures"},
         "annotation_level": {
             "peptide_annotations": sum(1 for u in uni["structures"]
-                                       for a in (u["gpcrdb_structure_record"]["raw_ligand_annotation"] or [])
+                                       for a in ligand_annotations(u)
                                        if a.get("type") == "peptide"),
             "protein_annotations": sum(1 for u in uni["structures"]
-                                       for a in (u["gpcrdb_structure_record"]["raw_ligand_annotation"] or [])
+                                       for a in ligand_annotations(u)
                                        if a.get("type") == "protein"),
             "structures_with_peptide_annotation": len(ann_struct_peptide),
             "structures_with_protein_annotation": len(ann_struct_protein),
@@ -240,7 +246,7 @@ def main() -> int:
     report["gates"]["D_observation_identity"] = {
         "structures": len(S), "observations": len(OB),
         "sum_observations_per_structure": total,
-        "invariant_holds": total == len(OB) == 1331,
+        "invariant_holds": total == len(OB) == PHASE2["observations"],
         "observations_per_structure": dict(sorted(dist.items())),
         "structures_with_zero_observations": len(zero_obs),
         "zero_observation_reasons": dict(Counter(z["reason"] for z in zero_reasons)),
@@ -261,7 +267,8 @@ def main() -> int:
             f"{dist.get(0,0)} produce none, {dist.get(1,0)} produce one, "
             f"{dist.get(2,0)} produce two, {dist.get(3,0)} produce three. "
             f"{dist.get(0,0)*0 + dist.get(1,0)*1 + dist.get(2,0)*2 + dist.get(3,0)*3} = {total}."),
-        "closed": total == len(OB) == 1331 and all(z["reason"] != "unexpected" for z in zero_reasons)}
+        "closed": total == len(OB) == PHASE2["observations"]
+                  and all(z["reason"] != "unexpected" for z in zero_reasons)}
     if not report["gates"]["D_observation_identity"]["closed"]:
         blockers.append("D_observation_identity")
 

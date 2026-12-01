@@ -64,12 +64,23 @@ def main() -> int:
     write_json(d/"INPUT_MANIFEST.json",{"generated_at":utc_now(),"inputs":inputs})
     write_json(d/"OUTPUT_MANIFEST.json",{"generated_at":utc_now(),"outputs":outputs,
                                          "per_family_contacts":fam})
+    # Read off the retrieval records, so a refresh dates and counts what it actually fetched.
+    coords=[json.loads(l) for l in (P3/"coordinate_manifest.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    graphql=json.loads((ROOT/"data/raw/rcsb/entity_fetch_provenance.json").read_text(encoding="utf-8"))["requests"]
+    residues=json.loads((ROOT/"data/raw/gpcrdb/receptor_residues.json").read_text(encoding="utf-8"))
+    def span(stamps):
+        days=sorted({x[:10] for x in stamps if x})
+        return days[0] if len(days)==1 else f"{days[0]} to {days[-1]}" if days else None
     write_json(d/"SOURCE_VERSIONS.json",{"generated_at":utc_now(),"sources":{
       "RCSB coordinates":{"endpoint":"https://files.rcsb.org/download/{PDB_ID}.cif.gz",
-        "retrieved":"2026-08-04","licence":"PDB archive files: CC0 1.0","files":1358},
-      "RCSB Data API (GraphQL)":{"retrieved":"2026-08-04 (Phase 2)","licence":"CC0 1.0"},
+        "retrieved":span(r["retrieved_at"] for r in coords if r.get("coordinate_availability")=="available"),
+        "licence":"PDB archive files: CC0 1.0",
+        "files":sum(1 for r in coords if r.get("coordinate_availability")=="available")},
+      "RCSB Data API (GraphQL)":{"retrieved":f"{span(r['retrieved_at'] for r in graphql if r['success'])} (Phase 2)",
+        "licence":"CC0 1.0"},
       "GPCRdb residues":{"endpoint":"https://gpcrdb.org/services/residues/extended/{entry}/",
-        "retrieved":"2026-08-04","licence":"Data CC BY 4.0","receptors":200,"residues":79068},
+        "retrieved":span((residues.get("retrieved_at") or {}).values()),"licence":"Data CC BY 4.0",
+        "receptors":residues["counts"]["receptors_returned"],"residues":residues["counts"]["residues"]},
       "UniProt":{"used":"accessions relayed from RCSB only","licence":"CC BY 4.0 (verified 2026-08-04)"}}})
     write_json(d/"RULE_VERSIONS.json",{"generated_at":utc_now(),
       "rule_version":"phase3-rules-1.0.0","mmcif_parser":"mmcif-reader-1.0.0",

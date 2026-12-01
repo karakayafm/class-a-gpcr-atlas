@@ -11,7 +11,12 @@
     "class_a_slug": "001",
     "license_page": "https://docs.gpcrdb.org/legal_notice.html",
     "terms": "Data: CC BY 4.0. Source code: Apache 2.0. This project uses data and annotations only.",
-    "rate": {"max_workers": 4, "delay_seconds": 0.15, "retries": 3, "timeout_seconds": 120}
+    "rate": {
+      "max_workers": 4,
+      "delay_seconds": 0.15,
+      "retries": 3,
+      "timeout_seconds": 120
+    }
   },
   "rcsb": {
     "provider": "RCSB PDB",
@@ -24,7 +29,85 @@
     },
     "license_page": "https://www.rcsb.org/pages/policies",
     "terms": "PDB archive data files: CC0 1.0 Public Domain Dedication.",
-    "rate": {"max_workers": 6, "delay_seconds": 0.0, "retries": 3, "timeout_seconds": 60}
+    "rate": {
+      "max_workers": 6,
+      "delay_seconds": 0.0,
+      "retries": 3,
+      "timeout_seconds": 60
+    }
+  },
+  "rcsb_chemcomp": {
+    "provider": "RCSB PDB Chemical Component Dictionary",
+    "base": "https://data.rcsb.org/rest/v1/core/chemcomp/",
+    "license_page": "https://www.rcsb.org/pages/policies",
+    "rate": {
+      "max_workers": 4,
+      "delay_seconds": 0.2,
+      "retries": 3,
+      "timeout_seconds": 60
+    }
+  },
+  "unichem": {
+    "provider": "EMBL-EBI UniChem",
+    "sources": "https://www.ebi.ac.uk/unichem/api/v1/sources/",
+    "compounds": "https://www.ebi.ac.uk/unichem/api/v1/compounds",
+    "pdb_source_name": "rcsb_pdb",
+    "license_page": "https://www.ebi.ac.uk/licencing",
+    "terms": "EMBL-EBI Terms of Use impose no additional restriction; rights and licences of each upstream data owner continue to apply.",
+    "rate": {
+      "max_workers": 4,
+      "delay_seconds": 0.2,
+      "retries": 3,
+      "timeout_seconds": 120
+    }
+  },
+  "gtopdb": {
+    "provider": "IUPHAR/BPS Guide to PHARMACOLOGY",
+    "base": "https://www.guidetopharmacology.org/services/",
+    "license_page": "https://www.guidetopharmacology.org/download.jsp",
+    "terms": "Database: ODbL 1.0; database contents: CC BY-SA 4.0.",
+    "rate": {
+      "max_workers": 4,
+      "delay_seconds": 0.2,
+      "retries": 3,
+      "timeout_seconds": 120
+    }
+  },
+  "chembl": {
+    "provider": "ChEMBL",
+    "base": "https://www.ebi.ac.uk/chembl/api/data/molecule/",
+    "license_page": "https://www.ebi.ac.uk/chembldb/",
+    "terms": "ChEMBL data: Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0).",
+    "rate": {
+      "max_workers": 4,
+      "delay_seconds": 0.2,
+      "retries": 3,
+      "timeout_seconds": 120
+    }
+  },
+  "pubchem": {
+    "provider": "PubChem",
+    "base": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/",
+    "license_page": "https://pubchem.ncbi.nlm.nih.gov/docs/downloads",
+    "terms": "No single blanket licence: contributor-specific rights and licence information apply; provenance must be retained and consulted.",
+    "rate": {
+      "max_workers": 4,
+      "delay_seconds": 0.2,
+      "retries": 3,
+      "timeout_seconds": 120
+    }
+  },
+  "uniprot": {
+    "provider": "UniProt",
+    "base": "https://rest.uniprot.org/uniprotkb/",
+    "license_page": "https://www.uniprot.org/help/license",
+    "terms": "All copyrightable parts of UniProt databases: CC BY 4.0. Patent and other third-party rights may still apply.",
+    "rate": {
+      "max_workers": 4,
+      "delay_seconds": 0.2,
+      "retries": 3,
+      "timeout_seconds": 120
+    }
   },
   "not_used_in_phase_1": {
     "uniprot": "Licence not verified. Excluded from Phase 1 by policy.",

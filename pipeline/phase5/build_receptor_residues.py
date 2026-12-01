@@ -20,7 +20,7 @@ Only residues that are both generic-numbered and actually resolved in the coordi
 A button for a residue with no atoms would select nothing and say nothing about why.
 
     python3 pipeline/phase5/build_receptor_residues.py \
-        --mapping   ../class_a_gpcr_atlas/data/intermediate/phase3/receptor_residue_mapping.jsonl \
+        --mapping   data/intermediate/phase3/receptor_residue_mapping.jsonl \
         --structures site/data/web/structures \
         --out       site/data/web/overlay/structures
 """
@@ -66,7 +66,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--mapping", type=Path,
-                        default=ROOT.parent / "class_a_gpcr_atlas/data/intermediate/phase3/"
+                        default=ROOT / "data/intermediate/phase3/"
                                               "receptor_residue_mapping.jsonl")
     parser.add_argument("--structures", type=Path, default=ROOT / "site/data/web/structures")
     parser.add_argument("--out", type=Path, default=ROOT / "site/data/web/overlay/structures")
@@ -112,6 +112,9 @@ def main() -> int:
                 # panel makes, so the two never disagree about the same residue.
                 "a": THREE_TO_ONE.get(str(d.get("residue_name", "")).upper(), "X"),
                 "s": d.get("protein_segment") or "",
+                # GPCRdb's (UniProt) number, only where the deposition numbers the residue otherwise.
+                **({"u": int(d["uniprot_position"])} if d.get("uniprot_position") and
+                   str(d["uniprot_position"]) != str(d["auth_seq_id"]) else {}),
                 **({"w": d["wild_type_residue"]} if d.get("depositor_reported_mutation")
                    or d.get("residue_identity_matches_wild_type") is False else {}),
             })
@@ -133,6 +136,7 @@ def main() -> int:
             "note": ("Every residue of the receptor chain that carries a GPCRdb generic number and "
                      "is resolved in the deposited coordinates. `p` generic position, `c` chain, "
                      "`n` auth_seq_id, `a` the residue in the coordinates, `s` protein segment, "
+                     "`u` the GPCRdb (UniProt) number where it differs from `n`, "
                      "`w` the wild-type residue where the construct was mutated."),
             "segments": [s for s in SEGMENT_ORDER if any(r["s"] == s for r in residues)],
             "helices": HELICES,

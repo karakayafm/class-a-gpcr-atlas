@@ -169,6 +169,11 @@
                 },
                 "tr": {
                   "type": "string"
+                },
+                "label": {
+                  "type": "string",
+                  "enum": ["note"],
+                  "description": "Shown as a plain note rather than a curation note."
                 }
               }
             }

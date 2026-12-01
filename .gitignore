@@ -31,16 +31,38 @@ data/manifests/
 data/normalized/
 data/pilots/
 data/web/
+data/release_overlays/
+# The human curation package Phase 6A writes (build_curation.py, build_gold_subset.py): generated
+# from the review universe on every build, as curation/packets/ is.
+curation/DATA_DICTIONARY.json
+curation/_curation_summary.json
+curation/decision_template.csv
+curation/gold_subset_plan.csv
+curation/gold_subset_plan.json
+curation/review_items.csv
+curation/review_priority.csv
+curation/source_conflicts.csv
 releases/
 reports/
 curation/packets/
 drafts/
+!schemas/drafts/
 # An untracked test is not a reproducible one, so every suite that guards the published site
 # ships here — including Phase 5, which was previously left in the working directory and so
 # existed on one disk only. Its fixtures (data/web, releases/) are not published; it reports
 # what it cannot reach rather than passing silently.
 # Git cannot re-include a file whose parent directory is excluded, hence the step-by-step form.
 tests/*
+!tests/run_tests.py
+!tests/phase2/
+tests/phase2/*
+!tests/phase2/run_tests.py
+!tests/phase3/
+tests/phase3/*
+!tests/phase3/run_tests.py
+!tests/phase4/
+tests/phase4/*
+!tests/phase4/run_tests.py
 !tests/deploy/
 tests/deploy/*
 !tests/deploy/test_gh_pages_protection.py
@@ -57,6 +79,10 @@ tests/phase5/*
 !tests/phase5/browser_tests.py
 !tests/phase5/cdp.py
 !tests/phase5/p8_smoke.py
+# Superposing an uploaded structure: browser suite, fixtures made at test time, node unit tests.
+!tests/phase5/local_browser_tests.py
+!tests/phase5/local_fixtures.py
+!tests/phase5/local_superpose/
 _checksums_*.sha256
 
 # Governance notes kept outside the repository. Not recoverable from here - keep a backup.

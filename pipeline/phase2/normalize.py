@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Phase 2 — structure-anchored normalization and ligand-entity modelling.
 
-Produces, for all 1358 Class A structures:
+Produces, for every Class A structure in the Phase 1 universe:
 
   structures.normalized.jsonl          one row per structure
   receptor_instances.jsonl             one row per receptor chain instance
@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 
 from common.canonical import canonical_dumps, content_sha256, PARSER_VERSION   # noqa: E402
 from common.http import utc_now                                                # noqa: E402
+from common.gpcrdb_vocab import ligand_annotations                             # noqa: E402
 
 RULE_VERSION = "phase2-rules-1.0.0"
 OUT = ROOT / "data/intermediate"
@@ -148,7 +149,7 @@ def main() -> int:
         rec = by_entry.get(s["receptor_entry"])
         receptor_acc = rec["accession"] if rec else None
         gp = s["gpcrdb_structure_record"]
-        annotations = gp["raw_ligand_annotation"] or []
+        annotations = ligand_annotations(s)
 
         # ---------- metadata completeness, stated rather than papered over -------------------
         if e is None:
@@ -206,13 +207,26 @@ def main() -> int:
                     "provenance": prov("RCSB PDB", "polymer_entities", evidence=detail),
                 })
         if not receptor_instance_ids:
-            # GPCRdb preferred chain is the documented fallback (polymer_role_reference)
+            # GPCRdb preferred chain is the documented fallback (polymer_role_reference). Where the
+            # deposition has no chain by that name (7B6W: GPCRdb "A", deposited "AAA", and no UniProt
+            # accession on the entity), the one polymer entity named as a receptor is that chain;
+            # otherwise every residue mapping looked for a chain that is not there.
+            fb_chain, fb_entity = s["receptor_chain"], None
+            deposited = {a for pe in pe_list for a in
+                         ((pe.get("rcsb_polymer_entity_container_identifiers") or {}).get("auth_asym_ids") or [])}
+            if deposited and fb_chain not in deposited:
+                named = [pe for pe in pe_list
+                         if "receptor" in ((pe.get("rcsb_polymer_entity") or {}).get("pdbx_description") or "").lower()]
+                if len(named) == 1:
+                    nci = named[0].get("rcsb_polymer_entity_container_identifiers") or {}
+                    if nci.get("auth_asym_ids"):
+                        fb_chain, fb_entity = nci["auth_asym_ids"][0], nci.get("entity_id")
             rid = f"{pid}:RI:fallback:{s['receptor_chain']}"
             receptor_instance_ids.append(rid)
             instances.append({
                 "receptor_instance_id": rid, "pdb_id": pid,
-                "auth_asym_id": s["receptor_chain"], "label_asym_id": None,
-                "polymer_entity_id": None,
+                "auth_asym_id": fb_chain, "label_asym_id": None,
+                "polymer_entity_id": fb_entity,
                 "receptor_entry_name": s["receptor_entry"], "receptor_accession": receptor_acc,
                 "species": s["species"], "wild_type_accession": receptor_acc,
                 "construct_sequence_available": False, "sequence_length": None,
@@ -390,6 +404,12 @@ def main() -> int:
                 lig_id = f"{pid}:LE:np:{het}{mode_suffix}"
                 if mode_suffix:
                     ambiguity = ambiguity + ["component_annotated_under_multiple_modes"]
+                # OD-08: an ion is environment unless a source gives it a pharmacological role,
+                # and such an override is accepted only through manual review.
+                if role and any(i["biological_type"] == "ion" for i in inventory
+                                if i["entity_inventory_id"] in inv_refs):
+                    ambiguity = ambiguity + ["od08_ion_given_pharmacological_role"]
+                    mr = "required"
             elif het:
                 form = "unresolved"; conf = "annotated_component_absent_from_deposition"
                 excl_ev = [{"source": "RCSB PDB", "field": "nonpolymer_entities",
@@ -519,10 +539,13 @@ def main() -> int:
                 "provenance": prov("GPCRdb", "structure.ligands", annotation_index=idx),
             })
             if mr == "required":
+                od08 = "od08_ion_given_pharmacological_role" in ambiguity
                 review.append({
                     "review_id": f"{lig_id}:classification", "pdb_id": pid,
                     "category": "ligand_classification",
-                    "question": "Which entity is the annotated ligand, and where does it bind?",
+                    "question": ("The source gives this ion a pharmacological role; is it one (OD-08)?"
+                                 if od08 else
+                                 "Which entity is the annotated ligand, and where does it bind?"),
                     "reason": conf, "auto_evidence": {"annotation": a,
                                                       "ambiguity_flags": ambiguity},
                     "priority": "high"})

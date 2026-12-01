@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import sys
 import re
 from pathlib import Path
 
 import jsonschema
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "pipeline"))
+from common.expected import universe_count, universe_pdb_ids  # noqa: E402
 UNIVERSE = ROOT / "data/normalized/class_a_structure_universe.json"
 RCSB_CACHE = ROOT / "data/cache/rcsb"
 NCBI_CACHE = ROOT / "data/cache/ncbi/database_citations_esummary.json"
@@ -112,8 +115,8 @@ def main():
               for error in validator.iter_errors(row)]
     if errors:
         raise RuntimeError(f"structure reference schema errors: {errors[:10]}")
-    if len(refs) != 1358 or len({row["pdb_id"] for row in refs}) != 1358:
-        raise RuntimeError("expected exactly 1358 unique structure references")
+    if {row["pdb_id"] for row in refs} != universe_pdb_ids() or len(refs) != universe_count():
+        raise RuntimeError(f"expected exactly one reference per universe structure ({universe_count()})")
 
     roles = json.loads(SOURCE_ROLES.read_text(encoding="utf-8"))
     for source, role in roles["sources"].items():
@@ -142,7 +145,7 @@ def main():
 | Primary citations null | {len(missing_citations)} |
 
 Unavailable RCSB entries: {', '.join(f'`{x}`' for x in missing_entries) or 'none'}.
-Both unavailable IDs returned HTTP 404 from the official RCSB Data API on 2026-08-08; their records remain in the 1358-row atlas universe with null reference fields.
+Unavailable IDs returned HTTP 404 from the official RCSB Data API; their records remain in the {len(refs)}-row atlas universe with null reference fields.
 
 Primary citation null: {', '.join(f'`{x}`' for x in missing_citations) or 'none'}.
 

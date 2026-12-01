@@ -38,6 +38,13 @@
         "type": "string"
       }
     },
+    "dimer_chains": {
+      "description": "Other receptor copies of the first biological assembly, carried for display only",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "apo_status": {
       "type": "string"
     },
@@ -105,6 +112,18 @@
     },
     "observed_sodium": {
       "type": "array"
+    },
+    "water_residues": {
+      "type": "array",
+      "description": "Deposited waters within 5 A of both a displayed ligand atom and a receptor atom (pocket and interface waters), included whatever the size budget.",
+      "items": {
+        "type": "object",
+        "required": ["auth_asym_id", "auth_seq_id"],
+        "properties": {
+          "auth_asym_id": {"type": "string"},
+          "auth_seq_id": {"type": "string"}
+        }
+      }
     },
     "lipid_residues": {
       "type": "array",

@@ -15,8 +15,17 @@ export function familyDisplayName(value) {
   return ({ "Aminergic receptors": "Aminergik reseptörler", "Peptide receptors": "Peptit reseptörleri",
     "Lipid receptors": "Lipit reseptörleri", "Orphan receptors": "Yetim reseptörler",
     "Nucleotide receptors": "Nükleotit reseptörleri", "Protein receptors": "Protein reseptörleri",
-    "Sensory receptors": "Duyusal reseptörler", "Melatonin receptors": "Melatonin reseptörleri",
+    "Retinal receptors": "Retinal reseptörleri", "Proton receptors": "Proton reseptörleri",
+    "Melatonin receptors": "Melatonin reseptörleri",
     "Steroid receptors": "Steroit reseptörleri",
     "Alicarboxylic acid receptors": "Alikarboksilik asit reseptörleri",
     "Other": "Diğer" })[clean] || clean;
+}
+
+/* GPCRdb numbers a residue by its UniProt position; a deposition may not (9EAH W253 is deposited as
+   1253, 8YNS is GPCRdb's +69, 9UAP T379 is 339). Where the two differ both are shown, GPCRdb's
+   first, so the label matches GPCRdb and the PDB number still finds the residue in the file. */
+export function residueNumberLabel(name, authSeq, uniprot) {
+  return uniprot && String(uniprot) !== String(authSeq)
+    ? name + uniprot + " · PDB " + authSeq : name + authSeq;
 }

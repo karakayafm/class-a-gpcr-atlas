@@ -30,6 +30,26 @@ def aggregate(members: dict[str, str]) -> str:
     return hashlib.sha256(canonical_dumps(members).encode("utf-8")).hexdigest()
 
 
+def counts() -> dict[str, int]:
+    """Read off the artefacts being frozen, so the record says what this run produced."""
+    def load(rel: str):
+        return json.loads((ROOT / rel).read_text(encoding="utf-8"))
+    taxonomy = load("data/normalized/class_a_taxonomy.json")
+    universe = load("data/normalized/class_a_structure_universe.json")
+    inventory = load(f"data/normalized/families/{PILOT}/component_inventory.json")
+    return {
+        "class_a_major_families": taxonomy["counts"]["major_families"],
+        "class_a_receptor_families": taxonomy["counts"]["receptor_families"],
+        "class_a_receptor_records": taxonomy["counts"]["receptors"],
+        "class_a_human_receptors": sum(1 for r in taxonomy["receptors"]
+                                       if r.get("species") == "Homo sapiens"),
+        "class_a_structures": universe["counts"]["distinct_pdb_ids"],
+        "structures_with_rcsb_metadata": universe["counts"]["rcsb_resolved"],
+        "pilot_structures": inventory["counts"]["structures"],
+        "pilot_entities": inventory["counts"]["entities"],
+    }
+
+
 def main() -> int:
     taxonomy = h("data/normalized/class_a_taxonomy.json")
     manifest = h("data/manifests/class_a_family_manifest.json")
@@ -67,16 +87,7 @@ def main() -> int:
             "pilot_family_001_006": pilot_members,
             "governance_and_schemas": {"config": config_members, "schemas": schema_members},
         },
-        "counts": {
-            "class_a_major_families": 11,
-            "class_a_receptor_families": 61,
-            "class_a_receptor_records": 29867,
-            "class_a_human_receptors": 287,
-            "class_a_structures": 1358,
-            "structures_with_rcsb_metadata": 1356,
-            "pilot_structures": 100,
-            "pilot_entities": 560,
-        },
+        "counts": counts(),
         "reproduce": [
             "python3 pipeline/taxonomy/build_taxonomy.py",
             "python3 pipeline/universe/build_structure_universe.py",

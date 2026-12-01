@@ -113,7 +113,8 @@
         "rcsb_aligned_regions",
         "author_numbering_equals_uniprot",
         "identity_validated_piecewise_offset",
-        "no_validated_route"
+        "no_validated_route",
+        "curated_reference_author_offset"
       ],
       "description": "Which sourced hypothesis was validated against the observed residue identity."
     },

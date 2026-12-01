@@ -15,6 +15,7 @@ import concurrent.futures
 import datetime as dt
 import gzip
 import json
+import sys
 import re
 import threading
 import time
@@ -27,6 +28,8 @@ from pathlib import Path
 import jsonschema
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "pipeline"))
+from common.gpcrdb_vocab import component_codes  # noqa: E402
 CONFIG = ROOT / "config/source_endpoints.json"
 UNIVERSE = ROOT / "data/normalized/class_a_structure_universe.json"
 OBSERVATIONS = ROOT / "data/intermediate/structure_ligand_observations.jsonl"
@@ -51,6 +54,7 @@ class CachedProvider:
         self.network_requests = 0
         self.cache_hits = 0
         self.http_errors = 0
+        self.unavailable = 0
         self.transport_errors = 0
         self._lock = threading.Lock()
         self._last_request = 0.0
@@ -89,10 +93,18 @@ class CachedProvider:
                 return json.loads(raw.decode("utf-8"))
             except urllib.error.HTTPError as error:
                 raw = error.read()
-                if raw:
+                if raw and error.code not in {401, 403}:
                     cache.write_bytes(raw)
                 with self._lock:
                     self.http_errors += 1
+                if error.code in {401, 403}:
+                    # The source now requires registration (GtoPdb, since 2026). That is not an
+                    # answer about this component, so nothing is cached: with a key the next run
+                    # would get the real one.
+                    with self._lock:
+                        self.unavailable += 1
+                    return {"_unavailable": f"HTTP {error.code}: {raw.decode('utf-8', 'replace')[:200]}",
+                            "provider": self.name}
                 if error.code in {204, 400, 404}:
                     if raw:
                         try:
@@ -122,14 +134,17 @@ class CachedProvider:
                 results[key] = value
         return results
 
+    def retrieved_on(self, key: str) -> str:
+        """The date the cached response for this key was retrieved, not the date of the run."""
+        cache = self.cache_dir / f"{key}.json"
+        if not cache.exists():
+            return TODAY
+        return dt.datetime.fromtimestamp(cache.stat().st_mtime, dt.timezone.utc).date().isoformat()
+
 
 def scope_codes() -> tuple[list[str], dict[str, int]]:
     structures = json.loads(UNIVERSE.read_text(encoding="utf-8"))["structures"]
-    gpcrdb = {
-        ligand["PDB"].upper() for structure in structures
-        for ligand in ((structure.get("gpcrdb_structure_record") or {}).get("raw_ligand_annotation") or [])
-        if ligand.get("PDB")
-    }
+    gpcrdb = set().union(*(component_codes(structure) for structure in structures))
     observations = set()
     for line in OBSERVATIONS.read_text(encoding="utf-8").splitlines():
         ligand_id = json.loads(line).get("ligand_entity_id", "")
@@ -243,6 +258,8 @@ def choose_chembl(candidates: list[str], payload: dict | None, inchi_key: str | 
 
 
 def choose_gtopdb(payload: object, name_payload: object, name: str | None):
+    if any(isinstance(p, dict) and "_unavailable" in p for p in (payload, name_payload)):
+        return None, {"source": "gtopdb", "reason": "source_requires_api_key", "candidates": []}
     if isinstance(payload, list) and len(payload) == 1 and payload[0].get("ligandId"):
         item = payload[0]
         return {
@@ -293,8 +310,7 @@ def main() -> int:
     args = parser.parse_args()
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     codes, scope = scope_codes()
-    if len(codes) != 580:
-        raise RuntimeError(f"scope changed: expected 580 CCD codes, found {len(codes)}")
+    print(f"scope: {len(codes)} CCD codes", flush=True)
 
     providers = {
         name: CachedProvider(name, ROOT / f"data/cache/{name}", config[name]["rate"], args.refresh)
@@ -376,11 +392,21 @@ def main() -> int:
                                            item["name"])
         if issue:
             ambiguities.append(issue)
+        if chembl_xref:
+            chembl_xref["retrieved"] = providers["chembl"].retrieved_on(code)
+        if pubchem_xref:
+            pubchem_xref["retrieved"] = providers["pubchem"].retrieved_on(code)
+        if gtopdb_xref:
+            gtopdb_key = code if gtopdb_xref["basis"] == "gtopdb_exact_full_inchikey" else code + "_name"
+            gtopdb_xref["retrieved"] = providers["gtopdb"].retrieved_on(gtopdb_key)
+        consulted = [providers["rcsb_chemcomp"].retrieved_on(code),
+                     providers["unichem"].retrieved_on(code)]
+        consulted += [xref["retrieved"] for xref in (chembl_xref, pubchem_xref, gtopdb_xref) if xref]
         output.append({
             "ccd": code, "name": item["name"], "formula": item["formula"],
             "inchi_key": item["inchi_key"], "chembl": chembl_xref,
             "pubchem": pubchem_xref, "gtopdb": gtopdb_xref,
-            "ambiguities": ambiguities, "retrieved": TODAY,
+            "ambiguities": ambiguities, "retrieved": max(consulted),
         })
 
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
@@ -444,7 +470,8 @@ def main() -> int:
     report += ["", "### Fetch diagnostics", ""]
     for name, provider in providers.items():
         report.append(f"- `{name}`: network={provider.network_requests}, cache_hits={provider.cache_hits}, "
-                      f"http_errors={provider.http_errors}, transport_errors={provider.transport_errors}")
+                      f"http_errors={provider.http_errors}, transport_errors={provider.transport_errors}, "
+                      f"unavailable={provider.unavailable}")
     report += ["", "### Persistent cache outcomes", "",
                "These counts are derived from the cached bodies and therefore remain meaningful "
                "on a zero-network rerun.", "",
@@ -462,6 +489,14 @@ def main() -> int:
                       "pubchem_multiple_still_ambiguous": len(pubchem_unresolved_multiple),
                       "network_requests": sum(p.network_requests for p in providers.values()),
                       "cache_hits": sum(p.cache_hits for p in providers.values())}, indent=2))
+    # A transport failure is not an answer. Written as a marker it is retried on the next run, but
+    # this run's output treats the component as unmatched, so the run must not pass as complete
+    # (November 2026: an offline run left 280 new components without chemistry and said nothing).
+    failed = {name: provider.transport_errors for name, provider in providers.items()
+              if provider.transport_errors}
+    if failed:
+        print(f"FAILED: transport errors {failed}; re-run with network access", file=sys.stderr)
+        return 1
     return 0
 
 

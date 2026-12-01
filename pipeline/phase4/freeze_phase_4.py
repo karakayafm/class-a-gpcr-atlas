@@ -2,6 +2,7 @@
 """Phase 4 freeze."""
 from __future__ import annotations
 import hashlib, json, sys
+from collections import Counter
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]; sys.path.insert(0,str(ROOT/"pipeline"))
 from common.canonical import canonical_dumps, content_sha256, write_json  # noqa: E402
@@ -68,11 +69,19 @@ def main()->int:
     d=ROOT/"releases/phase4"; d.mkdir(parents=True,exist_ok=True)
     write_json(d/"INPUT_MANIFEST.json",{"generated_at":utc_now(),"inputs":inputs})
     write_json(d/"OUTPUT_MANIFEST.json",{"generated_at":utc_now(),"outputs":outputs})
+    # Dates are read off the retrieval records of Phases 1 to 3, never typed in.
+    def stamps(rel,key):
+        doc=json.loads((ROOT/rel).read_text(encoding="utf-8"))
+        return [r["retrieval_timestamp"] for r in doc[key] if r.get("success")]
+    p3src=json.loads((ROOT/"releases/phase3/SOURCE_VERSIONS.json").read_text(encoding="utf-8"))["sources"]
+    gpcrdb_days=sorted({x[:10] for x in stamps("data/raw/gpcrdb/taxonomy_provenance.json","records")
+                        + stamps("data/raw/rcsb/universe_provenance.json","gpcrdb")})
+    gpcrdb_days+= [x for x in [p3src["GPCRdb residues"]["retrieved"]] if x]
     write_json(d/"SOURCE_VERSIONS.json",{"generated_at":utc_now(),"sources":{
       "GPCRdb":{"used_for":"generic numbering, structure state, ligand annotation",
-                "retrieved":"2026-08-03/04","licence":"Data CC BY 4.0"},
+                "retrieved":"; ".join(dict.fromkeys(gpcrdb_days)),"licence":"Data CC BY 4.0"},
       "RCSB PDB":{"used_for":"coordinates, entities, struct_conn, assemblies",
-                  "retrieved":"2026-08-04","licence":"CC0 1.0"},
+                  "retrieved":p3src["RCSB coordinates"]["retrieved"],"licence":"CC0 1.0"},
       "UniProt":{"used_for":"accessions relayed from RCSB","licence":"CC BY 4.0 (verified 2026-08-04)"},
       "GtoPdb":{"used":False,"licence_status":"owner_provided_official_verification"},
       "frozen aminergic dataset":{"used":"read-only regression reference","modified":False}}})
@@ -91,6 +100,21 @@ def main()->int:
                                       "chain":agg(motif_h)})
     write_json(d/"AGGREGATION_HASHES.json",{"generated_at":utc_now(),"per_table":aggr_h,
                                             "chain":agg(aggr_h)})
+    # What Phase 5's preflight checks the artefacts against, read off this run's outputs.
+    def rows(p): return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()]
+    units=rows(P4/"aggregation_units.jsonl"); univ=rows(P4/"canonical_review_universe.jsonl")
+    summ=rows(ROOT/"data/contacts/observation_contact_summary.jsonl")
+    structures=rows(ROOT/"data/intermediate/structures.normalized.jsonl")
+    write_json(d/"COUNTS.json",{"generated_at":utc_now(),"counts":{
+      "structures":len(structures),
+      "major_families":len({x["major_family_id"] for x in structures}),
+      "canonical_review_records":len(univ),
+      "human_review_required":sum(1 for u in univ if u["human_review_requirement"]=="required"),
+      "aggregation_units":len(units),
+      "units_by_site_class":dict(sorted(Counter(u["binding_site_class"] for u in units).items())),
+      "units_by_structural_state":dict(sorted(Counter(u["normalized_structural_state"] for u in units).items())),
+      "aggregate_records":outputs["contact_prevalence.jsonl"]["rows"],
+      "unresolved_site_class_observations":sum(1 for x in summ if x["binding_site_class"]=="unresolved")}})
     (d/"NAMED_HASHES.txt").write_text("\n".join(f"{v}  {k}" for k,v in sorted(named.items()))+"\n",
                                       encoding="utf-8")
     (d/"VALIDATION_REPORT.md").write_text(

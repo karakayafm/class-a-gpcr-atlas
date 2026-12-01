@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/class-a-gpcr-atlas/schemas/phase5/receptor_reference.schema.json",
+  "title": "GPCRdb reference sequence of one receptor",
+  "description": "The receptor's full GPCRdb sequence, residue by residue, with the generic position in the atlas's key (helix x GPCRdb number) where GPCRdb gives one.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "entry_name", "receptor_name", "gene_symbol", "species", "accession", "sequence", "columns", "residues"],
+  "properties": {
+    "schema": {"const": "receptor_reference"},
+    "schema_version": {"const": "1.0.0"},
+    "entry_name": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "receptor_name": {"type": ["string", "null"]},
+    "gene_symbol": {"type": ["string", "null"]},
+    "species": {"type": ["string", "null"]},
+    "accession": {"type": ["string", "null"]},
+    "sequence": {"type": "string", "pattern": "^[A-Z]+$"},
+    "columns": {"const": ["sequence_number", "amino_acid", "generic_position", "segment"]},
+    "residues": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 4,
+        "maxItems": 4,
+        "prefixItems": [
+          {"type": "integer", "minimum": 1},
+          {"type": "string", "pattern": "^[A-Z]$"},
+          {"type": ["string", "null"], "pattern": "^[0-9]+x[0-9]+[a-z]?$"},
+          {"type": ["string", "null"]}
+        ]
+      }
+    }
+  }
+}

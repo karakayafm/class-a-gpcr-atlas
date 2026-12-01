@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -57,6 +58,18 @@ def main() -> int:
         return 2
 
     class_a = [s for s in structures if s.get("class") == "Class A (Rhodopsin)"]
+    # Structures released in the PDB that GPCRdb has not annotated yet (build_rcsb_supplement.py), added
+    # when their receptor matches an atlas receptor by UniProt accession (owner decision, 2026-11-30).
+    # They carry the ligands the PDB entry names, with no function and no state, and are flagged for
+    # human review. ATLAS_RCSB_SUPPLEMENT=0 builds without them.
+    supplement = []
+    sup_path = ROOT / "data/normalized/rcsb_supplement.json"
+    if os.environ.get("ATLAS_RCSB_SUPPLEMENT", "1") != "0" and sup_path.exists():
+        sup = json.loads(sup_path.read_text(encoding="utf-8"))
+        have = {str(s["pdb_code"]).upper() for s in class_a}
+        supplement = [r["structure_record"] for r in sup["structures"]
+                      if r["pdb_id"] not in have and r.get("receptor_entry")]
+        class_a = class_a + supplement
     if args.limit:
         class_a = class_a[: args.limit]
     pdb_ids = sorted({str(s["pdb_code"]).upper() for s in class_a})
@@ -93,6 +106,8 @@ def main() -> int:
             flags.append("no_receptor_chain")
         if not s.get("species"):
             flags.append("no_species")
+        if s.get("source") == "rcsb_only":
+            flags.append("rcsb_only_pending_review")
 
         if e is None:
             flags.append("rcsb_unresolved")
@@ -103,7 +118,6 @@ def main() -> int:
             method_full = []
             status = replaced_by = None
             poly_ids = nonpoly_ids = branch_ids = []
-            chain_ids = []
             cite_avail = False
         else:
             ei = e.get("rcsb_entry_info") or {}
@@ -124,7 +138,6 @@ def main() -> int:
             poly_ids = ids.get("polymer_entity_ids") or []
             nonpoly_ids = ids.get("non_polymer_entity_ids") or []
             branch_ids = ids.get("branched_entity_ids") or []
-            chain_ids = ids.get("polymer_entity_ids") or []
             cite_avail = bool([c for c in (e.get("citation") or [])
                                if str(c.get("id", "")).lower() == "primary"])
             if status in {"OBS", "WDRN"}:
@@ -136,6 +149,8 @@ def main() -> int:
 
         records.append({
             "pdb_id": pid,
+            # Only set on supplement records, so a build without them is unchanged.
+            **({"source": "rcsb_only"} if s.get("source") == "rcsb_only" else {}),
             "gpcrdb_structure_record": {
                 "protein": entry_name, "family_path": fam_path, "species": s.get("species"),
                 "preferred_chain": chain or None, "resolution": s.get("resolution"),
@@ -153,7 +168,6 @@ def main() -> int:
             "major_family_name": major_name.get(major),
             "species": s.get("species"),
             "receptor_chain": chain or None,
-            "chain_candidates": chain_ids,
             "experimental_method": method,
             "experimental_method_abbrev": method_abbrev,
             "experimental_methods_all": method_full,
@@ -194,7 +208,8 @@ def main() -> int:
              "license": C["terms"], "license_page": C["license_page"]},
         ],
         "counts": {
-            "gpcrdb_class_a_records": len(class_a),
+            "gpcrdb_class_a_records": len(class_a) - len(supplement),
+            **({"rcsb_only_records": len(supplement)} if supplement else {}),
             "distinct_pdb_ids": len(pdb_ids),
             "rcsb_resolved": sum(1 for r in records if "rcsb_unresolved" not in r["qc_flags"]),
             "rcsb_unresolved": sum(1 for r in records if "rcsb_unresolved" in r["qc_flags"]),

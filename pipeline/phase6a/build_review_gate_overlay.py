@@ -60,6 +60,11 @@ def main() -> int:
     UNIV = {u["review_item_id"]: u for u in rd(P4 / "canonical_review_universe.jsonl")}
     open_ids = [r["review_item_id"] for r in
                 csv.DictReader((ROOT / "curation/review_items.csv").open(encoding="utf-8"))]
+    # Items the project owner has decided (config/phase5/resolved_review_items.json) are no longer
+    # open: they neither block an observation nor count as awaiting review (owner, 2026-11-30).
+    RESOLVED = set(json.loads((ROOT / "config/phase5/resolved_review_items.json")
+                              .read_text(encoding="utf-8"))["review_item_ids"])
+    open_ids = [i for i in open_ids if i not in RESOLVED]
     units = rd(P4 / "aggregation_units.jsonl")
     prev4 = rd(AGG / "contact_prevalence.jsonl")
     SCR = {r["ligand_entity_id"]: r for r in rd(P4 / "site_class_remediation.jsonl")}
@@ -94,6 +99,9 @@ def main() -> int:
 
     # ------------------------------------------------------- 1. per review item, decide effect
     impact = []
+    by_item: dict[str, dict] = {}
+    STRENGTH = {"no_effect": 0, "warning_only": 1, "already_excluded": 2,
+                "exclude_from_public_beta_pooled_analysis": 3}
     blocked_obs: dict[str, list] = defaultdict(list)   # observation -> review_item_ids
     warned_obs: dict[str, list] = defaultdict(list)
 
@@ -116,7 +124,18 @@ def main() -> int:
             "source_evidence_status": u.get("evidence_completeness"),
             "rule_id": rule_id, "rule_version": RULE_VERSION,
         }
-        impact.append(rec)
+        # One effect per review item. An item can carry several issue types, each with its own
+        # rule; the strongest effect stands and every rule that fired is recorded with it.
+        prev = by_item.get(rid)
+        if prev is None:
+            by_item[rid] = rec
+            impact.append(rec)
+        else:
+            rules = sorted(set(prev["rule_id"].split("+")) | {rule_id})
+            if STRENGTH[effect] > STRENGTH[prev["aggregation_effect"]]:
+                impact[impact.index(prev)] = by_item[rid] = rec
+                prev = rec
+            prev["rule_id"] = "+".join(rules)
         for o in obs_list:
             (blocked_obs if effect == "exclude_from_public_beta_pooled_analysis"
              else warned_obs)[o].append(rid)
@@ -242,6 +261,10 @@ def main() -> int:
         if "annotated_not_observed" in its or "source_conflict:annotated_component_absent" in its:
             emit(rid, u, "RG-09/10", "already_excluded_upstream", "already_excluded",
                  "An annotated component absent from the coordinates contributes no contact row.")
+        elif rid in RESOLVED:
+            emit(rid, u, "RG-00", "no_current_aggregate_effect", "no_effect",
+                 "Decided by the project owner's review; the decision is applied in the curated "
+                 "values, so the item no longer gates any pooled metric.")
         elif "mutation_mapping_unresolved" in its:
             emit(rid, u, "RG-11", "no_current_aggregate_effect", "no_effect",
                  "Mutation metadata unresolved outside the contacted and motif residues that "

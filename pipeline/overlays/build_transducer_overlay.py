@@ -159,6 +159,18 @@ def build(pdb, meta, ents):
         key = (chain(r), r.get("auth_seq_id"), r.get("pdbx_PDB_ins_code"))
         if key not in interface and grid.near((float(r["Cartn_x"]), float(r["Cartn_y"]), float(r["Cartn_z"]))):
             interface.add(key)
+    # Which receptor copy the transducer is bound to, where a bundle has several. The viewer draws
+    # one copy; with no ligand to choose it, it draws this one, not the first (9VPM and 9VPN: the
+    # G protein is on R, and Q was drawn with the G protein floating beside it).
+    receptor_chain = None
+    if len(rec_chains) > 1:
+        per = {}
+        for c in sorted(rec_chains):
+            g = Grid([(float(r["Cartn_x"]), float(r["Cartn_y"]), float(r["Cartn_z"])) for r in rows
+                      if r.get("group_PDB") == "ATOM" and chain(r) == c], INTERFACE)
+            per[c] = len({(chain(r), r.get("auth_seq_id"), r.get("pdbx_PDB_ins_code")) for r in tx
+                          if g.cells and g.near((float(r["Cartn_x"]), float(r["Cartn_y"]), float(r["Cartn_z"])))})
+        receptor_chain = max(sorted(per), key=lambda c: per[c])
     out = [r for r in tx if r.get("label_atom_id") in BACKBONE or
            (chain(r), r.get("auth_seq_id"), r.get("pdbx_PDB_ins_code")) in interface]
     ent_ids = {r.get("label_entity_id") for r in out}
@@ -182,15 +194,21 @@ def build(pdb, meta, ents):
     present = {chain(r) for r in out}
     return {"chains": {c: {"subunit": chain_of[c][2], "description": chain_of[c][1]}
                        for c in sorted(present)},
+            **({"receptor_chain": receptor_chain} if receptor_chain else {}),
             "interface_residues": len(interface), "atoms": len(out), "bytes": len(data),
             "source_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
 def main():
+    global WEB, OVERLAY
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdb", nargs="*")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--web", type=Path, default=WEB,
+                    help="payload tree to read bundles from and write the overlay into "
+                         "(default: the published site/data/web; data/web for a build)")
     args = ap.parse_args()
+    WEB = args.web.resolve(); OVERLAY = WEB / "overlay"
     metas = {p.parent.name: json.loads(p.read_text()) for p in (WEB / "structures").glob("*/viewer_meta.json")}
     ids = sorted(p for p in (args.pdb or metas) if p in metas)
     ents = transducer_entities(ids)

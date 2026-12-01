@@ -230,9 +230,14 @@ function mix(a, b, f) {
   const x = hex(a), y = hex(b);
   return "rgb(" + x.map((v, i) => Math.round(v + (y[i] - v) * f)).join(",") + ")";
 }
-function luminance(rgb) {
+/* The cell's text in whichever of white and near-black reads better on it (WCAG contrast). A fixed
+   brightness cut put white text on mid-tone cells at under 4:1. */
+function cellInk(rgb) {
+  const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
   const [r, g, b] = rgb.match(/\d+/g).map(Number);
-  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const DARK = 0.0156;                      // relative luminance of #1e2124
+  return (1.05 / (L + 0.05)) >= ((L + 0.05) / (DARK + 0.05)) ? "#fff" : "#1e2124";
 }
 const pctText = v => v === null || v === undefined ? "—" : Math.round(v * 100) + "%";
 const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(Math.round(v * 100)) + "%";
@@ -414,7 +419,7 @@ export async function contactMap(root, route) {
         const bg = mix(P.lo, P.hi, v);
         const text = groupLabel(id) + " · " + p + " · ≤ " + th.toFixed(1) + " Å: " + pctText(v);
         tr.appendChild(el("td", { class: "cm-cell" + (p === state.pos ? " selected" : ""),
-          style: "background:" + bg + ";color:" + (luminance(bg) < 0.5 ? "#fff" : "#1e2124"),
+          style: "background:" + bg + ";color:" + cellInk(bg),
           title: text, "aria-label": text, text: Math.round(v * 100) }));
       }
       tbody.appendChild(tr);
@@ -429,7 +434,7 @@ export async function contactMap(root, route) {
       const bg = d >= 0 ? mix(P.mid, P.pos, f) : mix(P.mid, P.neg, f);
       const text = p + " · " + groupLabel(state.a) + " − " + groupLabel(state.b) + ": " + signed(d);
       dr.appendChild(el("td", { class: "cm-cell" + (p === state.pos ? " selected" : ""),
-        style: "background:" + bg + ";color:" + (luminance(bg) < 0.5 ? "#fff" : "#1e2124"),
+        style: "background:" + bg + ";color:" + cellInk(bg),
         title: text, "aria-label": text, text: Math.abs(d) >= 0.005 ? signed(d) : "0" }));
     }
     tbody.appendChild(dr);

@@ -25,27 +25,27 @@ def main()->int:
     core=json.loads((ROOT/"config/phase4/motifs.core.json").read_text(encoding="utf-8"))
     site=Counter(u["binding_site_class"] for u in U); state=Counter(u["normalized_structural_state"] for u in U)
     hr=sum(1 for u in UNIV if u["human_review_requirement"]=="required")
+    # Expected values come from the Phase 4 freeze record, so preflight asks whether the
+    # artefacts still match what Phase 4 froze, not whether the universe is still August's.
+    F=json.loads((ROOT/"releases/phase4/COUNTS.json").read_text(encoding="utf-8"))["counts"]
     checks={
-      "structures":(len(S),1358),"major_families":(len({s['major_family_id'] for s in S}),11),
-      "canonical_review_records":(len(UNIV),726),"human_review_required":(hr,178),
-      "aggregation_units":(len(U),727),
-      "small_molecule_core_pocket_units":(site["canonical_7tm_pocket"],560),
-      "polymer_interface_units":(site["extracellular_polymer_interface"],152),
-      "covalent_units":(site["covalent_core_site"],15),
-      "active_units":(state["active"],490),"inactive_units":(state["inactive"],220),
-      "intermediate_units":(state["intermediate"],16),"unknown_state_units":(state["unknown"],1),
-      "aggregate_records":(len(PREV),183984),
-      "unresolved_site_class_observations":(sum(1 for s in SUM if s["binding_site_class"]=="unresolved"),51),
+      "structures":(len(S),F["structures"]),"major_families":(len({s['major_family_id'] for s in S}),F["major_families"]),
+      "canonical_review_records":(len(UNIV),F["canonical_review_records"]),
+      "human_review_required":(hr,F["human_review_required"]),
+      "aggregation_units":(len(U),F["aggregation_units"]),
+      **{f"units_{k}":(site[k],v) for k,v in F["units_by_site_class"].items()},
+      **{f"units_{k}":(state[k],v) for k,v in F["units_by_structural_state"].items()},
+      "aggregate_records":(len(PREV),F["aggregate_records"]),
+      "unresolved_site_class_observations":(sum(1 for s in SUM if s["binding_site_class"]=="unresolved"),
+                                            F["unresolved_site_class_observations"]),
       "motif_count":(len(core["motifs"]),8),"motif_generic_positions":(len(core["all_positions"]),21),
     }
     bad=[(k,e,a) for k,(a,e) in checks.items() if a!=e]
-    arith={"560+152+15=727":(site["canonical_7tm_pocket"]+site["extracellular_polymer_interface"]
-                             +site["covalent_core_site"],727),
-           "490+220+16+1=727":(state["active"]+state["inactive"]+state["intermediate"]
-                               +state["unknown"],727)}
+    arith={"site classes partition the units":(sum(site.values()),len(U)),
+           "structural states partition the units":(sum(state.values()),len(U))}
     arith_bad=[(k,e,a) for k,(a,e) in arith.items() if a!=e]
 
-    # ---- A. 1516 vs 1517 receptor instances ------------------------------------------------
+    # ---- A. receptor instances against remediation rows -----------------------------------
     rem_ids={r["receptor_instance_id"] for r in REMED}
     ri_ids={r["receptor_instance_id"] for r in RI}
     missing=sorted(ri_ids-rem_ids); extra=sorted(rem_ids-ri_ids)

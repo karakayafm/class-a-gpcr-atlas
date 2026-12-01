@@ -136,11 +136,15 @@ def main() -> int:
         if len(parts) > 3 and parts[2] == "np":
             relevant_codes[parts[3]] += 1
 
-    records, failures = [], []
+    records, failures, unfetched = [], [], []
     for path in sorted(glob.glob(str(CHEMCOMP / "*.json"))):
         doc = json.loads(Path(path).read_text(encoding="utf-8"))
         code = doc.get("rcsb_id")
         if not code:
+            # A transport marker left by fetch_chemical_xrefs.py is not a component; skipping it
+            # silently left new components without chemistry.
+            if "_fetch_error" in doc:
+                unfetched.append(Path(path).stem)
             continue
         chem_comp = doc.get("chem_comp") or {}
         smiles = deposited_smiles(doc)
@@ -214,6 +218,11 @@ def main() -> int:
         "records": sorted(records, key=lambda r: r["ccd"]),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
+    if unfetched:
+        print(f"FAILED: {len(unfetched)} chemical components were never fetched (transport errors in "
+              f"the cache, e.g. {unfetched[:5]}); run fetch_chemical_xrefs.py with network access",
+              file=sys.stderr)
+        return 1
     OUT.write_text(json.dumps(payload, sort_keys=True, separators=(",", ":"),
                               ensure_ascii=False) + "\n", encoding="utf-8")
 

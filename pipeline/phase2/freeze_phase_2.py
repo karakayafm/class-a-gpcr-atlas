@@ -29,6 +29,9 @@ def main() -> int:
                for p in sorted((ROOT / "config").glob("*.json"))}
     schemas = {p.name: content_sha256(json.loads(p.read_text(encoding="utf-8")))
                for p in sorted((ROOT / "schemas").glob("*.json"))}
+    structures = [json.loads(l) for l in (ROOT / "data/intermediate/structures.normalized.jsonl")
+                  .read_text(encoding="utf-8").splitlines() if l.strip()]
+    graphql = sorted((ROOT / "data/cache/rcsb_graphql").glob("*.json"))
     outputs = {n: jl(f"data/intermediate/{n}") for n in sorted([
         "structures.normalized.jsonl", "receptor_instances.jsonl", "entity_inventory.jsonl",
         "ligand_candidates.jsonl", "structure_ligand_observations.jsonl",
@@ -66,9 +69,14 @@ def main() -> int:
         "input_manifest": inputs, "config_manifest": configs, "schema_manifest": schemas,
         "output_manifest": outputs, "pilot_manifest": pilots,
         "validation": {"total": val["total"], "failed": val["failed"]},
-        "counts": {"structures": 1358, "major_families": 11, "receptor_instances": 1517,
-                   "entity_inventory_rows": 11039, "ligand_entities": 1331,
-                   "observations": 1331, "source_conflicts": 100, "manual_review_items": 144},
+        "counts": {"structures": outputs["structures.normalized.jsonl"]["rows"],
+                   "major_families": len({s["major_family_id"] for s in structures}),
+                   "receptor_instances": outputs["receptor_instances.jsonl"]["rows"],
+                   "entity_inventory_rows": outputs["entity_inventory.jsonl"]["rows"],
+                   "ligand_entities": outputs["ligand_candidates.jsonl"]["rows"],
+                   "observations": outputs["structure_ligand_observations.jsonl"]["rows"],
+                   "source_conflicts": outputs["source_conflicts.jsonl"]["rows"],
+                   "manual_review_items": outputs["manual_review_queue.jsonl"]["rows"]},
         "reproduce": [
             "python3 pipeline/phase2/fetch_entities.py",
             "python3 pipeline/phase2/normalize.py",
@@ -76,7 +84,8 @@ def main() -> int:
             "python3 tests/phase2/run_tests.py",
             "python3 pipeline/phase2/freeze_phase_2.py"],
         "cache_note": ("Raw API cache lives under data/cache/ and is NOT part of the production "
-                       "payload. data/cache/rcsb_graphql holds 68 batch responses (~22 MB)."),
+                       f"payload. data/cache/rcsb_graphql holds {len(graphql)} batch responses "
+                       f"(~{round(sum(p.stat().st_size for p in graphql) / 2**20)} MB)."),
     }
     out = write_json(ROOT / "releases/phase2/freeze.json", freeze)
     (ROOT / "releases/phase2/NAMED_HASHES.txt").write_text(

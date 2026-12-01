@@ -116,6 +116,9 @@ def main() -> int:
     PAY = json.loads((ROOT / "data/raw/rcsb/entity_payload.json").read_text(encoding="utf-8"))
     GEN = json.loads((ROOT / "data/raw/gpcrdb/receptor_residues.json").read_text(encoding="utf-8"))
     generic = {e: {r["sequence_number"]: r for r in v} for e, v in GEN["receptors"].items()}
+    curated_offsets = json.loads(
+        (ROOT / "config/phase3/validated_author_numbering_offsets.json").read_text(encoding="utf-8")
+    )["structures"]
 
     ri_by_pdb = defaultdict(list)
     for r in RI:
@@ -191,6 +194,9 @@ def main() -> int:
             acc = ri["receptor_accession"]
             entry = ri["receptor_entry_name"]
             gmap = generic.get(entry, {})
+            curated = curated_offsets.get(pid)
+            if curated and curated["accession"] != acc:
+                raise ValueError(f"{pid}: curated mapping accession {curated['accession']} != {acc}")
             regs = align.get(str(ri["polymer_entity_id"]), []) if ri["polymer_entity_id"] else []
             keep = []
             by_res = defaultdict(list)
@@ -302,6 +308,32 @@ def main() -> int:
                         return acc, int(aseq_) + d, None
                 return None, None, None
 
+            # Route D: a PDB-specific author-number offset recovered from a cleaned reference
+            # whose atoms match this deposition exactly. These chimeric adrenergic entries use
+            # 10xx author numbers for the receptor and 8xx/9xx numbers for the inserted fusion.
+            # Treating the whole polymer as one continuous receptor makes all generic mapping
+            # routes fail at ~72% identity. The curated native interval both restores the
+            # receptor numbering and explicitly excludes the proven fusion interval.
+            curated_construct_res = set()
+            if curated:
+                for k in by_res:
+                    if not k[0].lstrip("-").isdigit():
+                        curated_construct_res.add(k)
+                        continue
+                    pos = int(k[0]) + int(curated["author_offset"])
+                    if not (int(curated["native_min"]) <= pos <= int(curated["native_max"])):
+                        curated_construct_res.add(k)
+
+            def route_d(aseq_, ins_):
+                if not curated or not aseq_.lstrip("-").isdigit():
+                    return None, None, None
+                pos = int(aseq_) + int(curated["author_offset"])
+                if not (int(curated["native_min"]) <= pos <= int(curated["native_max"])):
+                    return None, None, None
+                sc_ = scheme.get((chain, aseq_, ins_))
+                ls = int(sc_["label_seq"]) if sc_ and (sc_["label_seq"] or "").isdigit() else None
+                return acc, pos, ls
+
             def score(fn):
                 ok = bad = 0
                 for k in by_res:
@@ -322,9 +354,11 @@ def main() -> int:
             ok_a, bad_a = score(route_a)
             ok_b, bad_b = score(route_b)
             ok_c, bad_c = score(route_c)
+            ok_d, bad_d = score(route_d)
             rate_a = ok_a / (ok_a + bad_a) if (ok_a + bad_a) else -1.0
             rate_b = ok_b / (ok_b + bad_b) if (ok_b + bad_b) else -1.0
             rate_c = ok_c / (ok_c + bad_c) if (ok_c + bad_c) else -1.0
+            rate_d = ok_d / (ok_d + bad_d) if (ok_d + bad_d) else -1.0
             # A route must actually agree with the observed sequence to be used. Below the
             # floor no route is trusted, the residues stay unresolved, and the observation
             # loses generic-aggregate eligibility rather than acquiring a plausible-looking
@@ -332,9 +366,95 @@ def main() -> int:
             VALIDATION_FLOOR = 0.80
             # A simpler route wins ties: only take the segmented route when it is clearly
             # better, so a construct that really is continuous is not split for nothing.
-            best_rate = max(rate_a, rate_b, rate_c)
-            if best_rate < VALIDATION_FLOOR:
+            best_rate = max(rate_a, rate_b, rate_c, rate_d)
+
+            # Route E: route C with a fusion state, tried only where no route reaches the floor.
+            # A fusion protein inserted into the receptor chain (BRIL, a de novo binder, a
+            # calcineurin or glycogen-synthase domain) that the RCSB records do not attribute to
+            # another accession is scored by routes A-C as receptor residues that disagree, and
+            # pulls every route under the floor: 9UAP (M1) scores 0.755 although its receptor
+            # residues agree with M1 at 1.000 on both sides of the insert. Here a residue can also
+            # be read as fusion, at a cost per residue below a mismatch, so only a long stretch
+            # that matches no receptor offset is read that way; it is a construct region, kept out
+            # of the score and of the receptor. The offset search is wider than route C's because
+            # an insert renumbered by the depositor moves the second receptor segment further
+            # (8YNS: -69 before BRIL, -162 after). It is accepted only well above the floor.
+            fusion_e: set = set()
+            offset_e: dict[tuple, int] = {}
+            rate_e, n_segments_e = -1.0, 0
+            if best_rate < VALIDATION_FLOOR and gmap and ordered:
+                votes = Counter()
+                for k in ordered:
+                    obs = AA3.get(k[2])
+                    if not obs:
+                        continue
+                    for d in range(-250, 251):
+                        g_ = gmap.get(int(k[0]) + d)
+                        if g_ and g_.get("amino_acid") == obs:
+                            votes[d] += 1
+                FUSION = None
+                cands_e = [d for d, _ in votes.most_common(6)] + [FUSION]
+                MISMATCH, SWITCH, FUSION_COST = 1.0, 6.0, 0.55
+                prev = {d: (0.0, None) for d in cands_e}
+                back = []
+                for k in ordered:
+                    obs = AA3.get(k[2])
+                    cur, step = {}, {}
+                    for d in cands_e:
+                        if d is FUSION:
+                            cost = FUSION_COST
+                        else:
+                            g_ = gmap.get(int(k[0]) + d)
+                            cost = 0.0 if (g_ and obs and g_.get("amino_acid") == obs) else MISMATCH
+                        best_prev, best_cost = None, None
+                        for d0 in cands_e:
+                            c = prev[d0][0] + cost + (0.0 if d0 == d else SWITCH)
+                            if best_cost is None or c < best_cost - 1e-9:
+                                best_cost, best_prev = c, d0
+                        cur[d] = (best_cost, best_prev)
+                        step[d] = best_prev
+                    back.append(step)
+                    prev = cur
+                d_end = min(prev, key=lambda d: (prev[d][0], d is FUSION, d or 0))
+                path = [d_end]
+                for step in reversed(back[1:]):
+                    d_end = step[d_end]
+                    path.append(d_end)
+                path.reverse()
+                ok = bad = 0
+                for k, d in zip(ordered, path):
+                    if d is FUSION:
+                        fusion_e.add(k)
+                        continue
+                    offset_e[k] = d
+                    g_ = gmap.get(int(k[0]) + d)
+                    if not g_:
+                        continue
+                    if AA3.get(k[2]) == g_.get("amino_acid"):
+                        ok += 1
+                    else:
+                        bad += 1
+                if ok >= 150:
+                    rate_e = ok / (ok + bad)
+                n_segments_e = 1 + sum(1 for i in range(1, len(path)) if path[i] != path[i - 1])
+
+            def route_e(aseq_, ins_):
+                for k, d in offset_e.items():
+                    if k[0] == aseq_ and k[1] == ins_:
+                        return acc, int(aseq_) + d, None
+                return None, None, None
+
+            if best_rate < VALIDATION_FLOOR and rate_e >= 0.90:
+                chosen_route, route_fn = "identity_validated_piecewise_offset_with_fusion", route_e
+                curated_construct_res |= fusion_e
+                n_segments = n_segments_e
+                best_rate = rate_e
+            elif best_rate < VALIDATION_FLOOR:
                 chosen_route, route_fn = "no_validated_route", route_a
+            elif curated and rate_d >= VALIDATION_FLOOR:
+                # The external reference is exact-coordinate evidence and therefore wins over
+                # an equally scoring inferred route. It is never accepted below the same floor.
+                chosen_route, route_fn = "curated_reference_author_offset", route_d
             elif rate_a >= best_rate - 1e-9:
                 chosen_route, route_fn = "rcsb_aligned_regions", route_a
             elif rate_b >= best_rate - 1e-9:
@@ -356,7 +476,10 @@ def main() -> int:
                     up_acc = fa_acc
                 grec = gmap.get(up_pos) if (up_acc == acc and up_pos) else None
                 identity_ok = (AA3.get(comp) == grec.get("amino_acid")) if grec else None
-                if up_acc and up_acc != acc:
+                if (aseq, ins, comp) in curated_construct_res:
+                    status = "construct_or_fusion_region"
+                    up_acc = up_pos = grec = None
+                elif up_acc and up_acc != acc:
                     status = "construct_or_fusion_region"
                 elif grec and grec.get("display_generic_number"):
                     status = "mapped_generic"
@@ -387,7 +510,7 @@ def main() -> int:
                                        chosen_route if up_acc else
                                        "pdbx_poly_seq_scheme" if lseq else "none"),
                     "mapping_route": chosen_route,
-                    "mapping_route_segments": n_segments if chosen_route == "identity_validated_piecewise_offset" else 1,
+                    "mapping_route_segments": n_segments if chosen_route.startswith("identity_validated_piecewise_offset") else 1,
                     "route_sequence_agreement": route_agreement,
                     "residue_identity_matches_wild_type": identity_ok,
                     "mapping_confidence": ("high" if status == "mapped_generic" and route_agreement >= 0.9

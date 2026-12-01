@@ -1,0 +1,422 @@
+{
+ "note": "Source annotation each structure-level curation target was reviewed against (GPCRdb refresh of 2026-11-01, audit of 2026-11-02). observation_curation.check_fingerprints stops the build on drift.",
+ "targets": {
+  "5WB2:LE:poly:2": {
+   "entity_inventory_ids": [
+    "5WB2:EI:poly:2"
+   ],
+   "function": "Agonist",
+   "name": "CX3CL1.35",
+   "type": "protein"
+  },
+  "6MEO:LE:poly:ambiguous:1": {
+   "entity_inventory_ids": [
+    "6MEO:EI:poly:1",
+    "6MEO:EI:poly:2"
+   ],
+   "function": "Antagonist",
+   "name": "Envelope glycoprotein gp160",
+   "type": "protein"
+  },
+  "6MET:LE:poly:ambiguous:1": {
+   "entity_inventory_ids": [
+    "6MET:EI:poly:1",
+    "6MET:EI:poly:2"
+   ],
+   "function": "Antagonist",
+   "name": "Envelope glycoprotein gp160",
+   "type": "protein"
+  },
+  "6PEL:LE:np:ODM": {
+   "entity_inventory_ids": [
+    "6PEL:EI:np:ODM:A:401:"
+   ],
+   "function": "Agonist",
+   "name": "Citronellol",
+   "type": "small-molecule"
+  },
+  "6PGS:LE:np:64Z": {
+   "entity_inventory_ids": [
+    "6PGS:EI:np:64Z:A:403:"
+   ],
+   "function": "Agonist",
+   "name": "Geraniol",
+   "type": "small-molecule"
+  },
+  "6PH7:LE:np:NZZ": {
+   "entity_inventory_ids": [
+    "6PH7:EI:np:NZZ:A:407:"
+   ],
+   "function": "Agonist",
+   "name": "nerol",
+   "type": "small-molecule"
+  },
+  "7B6W:LE:np:T0B": {
+   "entity_inventory_ids": [
+    "7B6W:EI:np:T0B:AAA:601:"
+   ],
+   "function": "Inverse agonist",
+   "name": "(+)-cyclazosin",
+   "type": "small-molecule"
+  },
+  "7F1Q:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [
+    "7F1Q:EI:poly:1"
+   ],
+   "function": null,
+   "name": "CCL3 (MIP-1α)–CCR5 N-terminal fusion segment",
+   "type": null
+  },
+  "7F1R:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [
+    "7F1R:EI:poly:1"
+   ],
+   "function": null,
+   "name": "CCL5 (RANTES)–CCR5 N-terminal fusion segment",
+   "type": null
+  },
+  "7F1T:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [
+    "7F1T:EI:poly:1"
+   ],
+   "function": null,
+   "name": "CCL3 (MIP-1α)–CCR5 N-terminal fusion segment",
+   "type": null
+  },
+  "7F6G:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "7F6G:EI:poly:1",
+    "7F6G:EI:poly:2"
+   ],
+   "function": "Agonist",
+   "name": "CHEMBL216061",
+   "type": "protein"
+  },
+  "7FIG:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "7FIG:EI:poly:6",
+    "7FIG:EI:poly:7"
+   ],
+   "function": "Agonist",
+   "name": "Glycoprotein hormones alpha chain",
+   "type": "protein"
+  },
+  "7FIG:LE:poly:ambiguous:1": {
+   "entity_inventory_ids": [
+    "7FIG:EI:poly:6",
+    "7FIG:EI:poly:7"
+   ],
+   "function": "Agonist",
+   "name": "Choriogonadotropin subunit beta 3",
+   "type": "protein"
+  },
+  "7FIH:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "7FIH:EI:poly:5",
+    "7FIH:EI:poly:6"
+   ],
+   "function": "Agonist",
+   "name": "Chorionic gonadotropin alpha subunit",
+   "type": "protein"
+  },
+  "7FIH:LE:poly:ambiguous:1": {
+   "entity_inventory_ids": [
+    "7FIH:EI:poly:5",
+    "7FIH:EI:poly:6"
+   ],
+   "function": "Agonist",
+   "name": "Chorionic gonadotropin beta subunit",
+   "type": "protein"
+  },
+  "7FII:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "7FII:EI:poly:5",
+    "7FII:EI:poly:6"
+   ],
+   "function": "Agonist",
+   "name": "Chorionic gonadotropin alpha subunit",
+   "type": "protein"
+  },
+  "7FII:LE:poly:ambiguous:1": {
+   "entity_inventory_ids": [
+    "7FII:EI:poly:5",
+    "7FII:EI:poly:6"
+   ],
+   "function": "Agonist",
+   "name": "Chorionic gonadotropin beta subunit",
+   "type": "protein"
+  },
+  "7T9I:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "7T9I:EI:poly:1",
+    "7T9I:EI:poly:2"
+   ],
+   "function": "Agonist",
+   "name": "Thyrotropin subunit beta (TSH subunit beta)",
+   "type": "protein"
+  },
+  "7T9I:LE:poly:ambiguous:1": {
+   "entity_inventory_ids": [
+    "7T9I:EI:poly:1",
+    "7T9I:EI:poly:2"
+   ],
+   "function": "Agonist",
+   "name": "Glycoprotein hormones alpha chain (TSH subunit alpha)",
+   "type": "protein"
+  },
+  "7T9M:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "CS-17 Fab (chain L)",
+   "type": "protein"
+  },
+  "7T9M:LE:poly:unmatched:1": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "CS-17 Fab (chain H)",
+   "type": "protein"
+  },
+  "7T9N:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [],
+   "function": "Agonist",
+   "name": "M22 Fab (chain H)",
+   "type": "protein"
+  },
+  "7T9N:LE:poly:unmatched:1": {
+   "entity_inventory_ids": [],
+   "function": "Agonist",
+   "name": "M22 Fab (chain L)",
+   "type": "protein"
+  },
+  "7UTZ:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "7UTZ:EI:poly:1",
+    "7UTZ:EI:poly:2"
+   ],
+   "function": "Agonist",
+   "name": "TR1402 (chain B)",
+   "type": "protein"
+  },
+  "7UTZ:LE:poly:ambiguous:2": {
+   "entity_inventory_ids": [
+    "7UTZ:EI:poly:1",
+    "7UTZ:EI:poly:2"
+   ],
+   "function": "Agonist",
+   "name": "TR1402 (chain A)",
+   "type": "protein"
+  },
+  "7X1T:LE:unresolved:0": {
+   "entity_inventory_ids": [],
+   "function": "Agonist",
+   "name": "taltirelin",
+   "type": "small-molecule"
+  },
+  "7XBX:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [
+    "7XBX:EI:poly:4"
+   ],
+   "function": null,
+   "name": "CX3CL1-like N-terminal fusion segment",
+   "type": null
+  },
+  "7XJL:LE:unresolved:0": {
+   "entity_inventory_ids": [],
+   "function": "Agonist",
+   "name": "Spexin",
+   "type": "small-molecule"
+  },
+  "7XW5:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "7XW5:EI:poly:6",
+    "7XW5:EI:poly:7"
+   ],
+   "function": "Agonist",
+   "name": "Thyrotropin (TSH) (chain X)",
+   "type": "protein"
+  },
+  "7XW5:LE:poly:ambiguous:1": {
+   "entity_inventory_ids": [
+    "7XW5:EI:poly:6",
+    "7XW5:EI:poly:7"
+   ],
+   "function": "Agonist",
+   "name": "Thyrotropin (TSH) (chain Y)",
+   "type": "protein"
+  },
+  "7XW7:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [],
+   "function": "Antagonist",
+   "name": "K1-70 scFv",
+   "type": "protein"
+  },
+  "8E0G:LE:np:A1A7R": {
+   "entity_inventory_ids": [],
+   "function": "Agonist",
+   "name": "BU72, modelled as covalent adduct A1A7R (modified HIS) at A/54",
+   "type": "small-molecule"
+  },
+  "8HCQ:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "8HCQ:EI:poly:5",
+    "8HCQ:EI:poly:6"
+   ],
+   "function": "Agonist",
+   "name": "endothelin-1 (Human)",
+   "type": "protein"
+  },
+  "8HCX:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "8HCX:EI:poly:3",
+    "8HCX:EI:poly:4"
+   ],
+   "function": "Agonist",
+   "name": "endothelin-1 (Human)",
+   "type": "protein"
+  },
+  "8I2G:LE:poly:ambiguous:0": {
+   "entity_inventory_ids": [
+    "8I2G:EI:poly:6",
+    "8I2G:EI:poly:7"
+   ],
+   "function": "Agonist",
+   "name": "Follitropin (FSH) (chain X)",
+   "type": "protein"
+  },
+  "8I2G:LE:poly:ambiguous:1": {
+   "entity_inventory_ids": [
+    "8I2G:EI:poly:6",
+    "8I2G:EI:poly:7"
+   ],
+   "function": "Agonist",
+   "name": "Follitropin (FSH) (chain Y)",
+   "type": "protein"
+  },
+  "8IRU:LE:np:R5F": {
+   "entity_inventory_ids": [
+    "8IRU:EI:np:R5F:R:601:"
+   ],
+   "function": "Agonist",
+   "name": "rotigotine",
+   "type": "small-molecule"
+  },
+  "8K2X:LE:poly:6": {
+   "entity_inventory_ids": [
+    "8K2X:EI:poly:6"
+   ],
+   "function": "Agonist",
+   "name": "C-X-C motif chemokine 10",
+   "type": "protein"
+  },
+  "8K4O:LE:poly:2": {
+   "entity_inventory_ids": [
+    "8K4O:EI:poly:2"
+   ],
+   "function": "Agonist",
+   "name": "CXCL1",
+   "type": "protein"
+  },
+  "8QJ2:LE:poly:6": {
+   "entity_inventory_ids": [
+    "8QJ2:EI:poly:6"
+   ],
+   "function": "Agonist",
+   "name": "pN162",
+   "type": "protein"
+  },
+  "8QOT:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [],
+   "function": "Antagonist",
+   "name": "Nanobody E (NbE)",
+   "type": "protein"
+  },
+  "8TH3:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [
+    "8TH3:EI:poly:1"
+   ],
+   "function": null,
+   "name": "AT118-H Nanobody",
+   "type": null
+  },
+  "8TH4:LE:np:LSN": {
+   "entity_inventory_ids": [
+    "8TH4:EI:np:LSN:A:1401:"
+   ],
+   "function": "Antagonist",
+   "name": "losartan",
+   "type": "small-molecule"
+  },
+  "8U1U:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [
+    "8U1U:EI:poly:1"
+   ],
+   "function": null,
+   "name": "CCL1–CCR8 N-terminal fusion segment",
+   "type": null
+  },
+  "8U4Q:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "REGN7663 Fab (chain H)",
+   "type": "protein"
+  },
+  "8U4Q:LE:poly:unmatched:1": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "REGN7663 Fab (chain L)",
+   "type": "protein"
+  },
+  "8U4R:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "REGN7663 Fab (chain B)",
+   "type": "protein"
+  },
+  "8U4R:LE:poly:unmatched:1": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "REGN7663 Fab (chain L)",
+   "type": "protein"
+  },
+  "8U4S:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "REGN7663 Fab (chain A)",
+   "type": "protein"
+  },
+  "8U4S:LE:poly:unmatched:1": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "REGN7663 Fab (chain B)",
+   "type": "protein"
+  },
+  "8U4T:LE:poly:unmatched:0": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "REGN7663 Fab (chain B)",
+   "type": "protein"
+  },
+  "8U4T:LE:poly:unmatched:1": {
+   "entity_inventory_ids": [],
+   "function": "Inverse agonist",
+   "name": "REGN7663 Fab (chain F)",
+   "type": "protein"
+  },
+  "8YN7:LE:np:A1LY2": {
+   "entity_inventory_ids": [
+    "8YN7:EI:np:A1LY2:R:701:"
+   ],
+   "function": "Agonist",
+   "name": "immethridine",
+   "type": "small-molecule"
+  },
+  "8YNT:LE:np:A1D6T": {
+   "entity_inventory_ids": [
+    "8YNT:EI:np:A1D6T:R:601:"
+   ],
+   "function": "Antagonist",
+   "name": "CHEMBL242004",
+   "type": "small-molecule"
+  }
+ }
+}

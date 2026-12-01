@@ -310,6 +310,11 @@ def main() -> int:
             outcome = "mapping_unresolved_excluded_from_generic_aggregation"
             note = (f"best route agreement {agree:.3f} is below the frozen 0.80 floor; the floor "
                     f"was not lowered and no route was chosen for producing more generic numbers")
+        elif route == "identity_validated_piecewise_offset_with_fusion":
+            outcome = "mapping_improved_with_evidence"
+            note = (f"a piecewise offset validated by residue identity, with the inserted fusion "
+                    f"read as a construct region, recovered a construct no route mapped; "
+                    f"agreement {agree:.3f}")
         elif agree >= 0.95:
             outcome = "mapping_unchanged_valid"
             note = f"route {route} agrees with the observed sequence at {agree:.3f}"

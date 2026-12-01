@@ -6,6 +6,11 @@
       "meaning": "No issue detected"
     },
     {
+      "id": "rcsb_only_pending_review",
+      "severity": "medium",
+      "meaning": "Released in the PDB but not yet annotated by GPCRdb; receptor matched by UniProt accession, ligands as the PDB entry names them, state and ligand function awaiting human review"
+    },
+    {
       "id": "branched_entity_glycan",
       "severity": "info",
       "meaning": "Branched entity (oligosaccharide); typed as non-polymer for inventory purposes"

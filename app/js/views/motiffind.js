@@ -123,6 +123,14 @@ export async function motifFind(root, route) {
     if (input.value.trim() === state.query.trim()) return;
     set({ query: input.value, open: "", tab: "" });
   }, 250));
+  /* Tab on the empty field fills the example the placeholder shows, as the ligand search does, and
+     runs it; a second Tab moves on. */
+  input.addEventListener("keydown", e => {
+    if (e.key !== "Tab" || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || input.value.trim()) return;
+    e.preventDefault();
+    input.value = t("mf_placeholder").replace(/^\s*(e\.g\.|örn\.)\s*/i, "");
+    set({ query: input.value, open: "", tab: "" });
+  });
   const clearBtn = el("button", { class: "btn small", type: "button", text: t("mq_clear"),
     onclick: () => { input.value = ""; set({ query: "", open: "", tab: "" }); } });
   const scopeSelect = el("select", { class: "mf-scope", "aria-label": t("motif_scope") });

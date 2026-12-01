@@ -21,7 +21,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SIDE_FILES = ["receptor_search.json", "pocket_search.json", "generic_numbering.json",
-              "supersessions.json", "binding_affinity.json"]
+              "supersessions.json", "binding_affinity.json",
+              # The index only; each receptor's file is keyed on the checksum the index lists.
+              "receptor_reference/index.json",
+              # Recognising an uploaded structure as one the atlas has (build_atlas_signatures.py).
+              "atlas_signatures.json"]
 
 
 def dumps(obj) -> str:

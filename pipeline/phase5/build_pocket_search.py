@@ -29,8 +29,8 @@ per-class frequencies and the panel filters on them.
 
     python3 pipeline/phase5/build_pocket_search.py \
         --contacts site/data/web/structures \
-        --mapping  ../class_a_gpcr_atlas/data/intermediate/phase3/receptor_residue_mapping.jsonl \
-        --gpcrdb   ../class_a_gpcr_atlas/data/raw/gpcrdb/receptor_residues.json \
+        --mapping  data/intermediate/phase3/receptor_residue_mapping.jsonl \
+        --gpcrdb   data/raw/gpcrdb/receptor_residues.json \
         --validate ../class-a-gpcr-atlas/site/data/web/global/motif_search.json
 """
 from __future__ import annotations

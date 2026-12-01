@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Reduce the open review backlog to the decisions it actually contains.
 
-The atlas records 726 review items. 178 of them were required and all 178 are resolved, so
-nothing outstanding blocks a release; the remaining 548 are confirmations the pipeline asked for
-after making a defensible choice of its own.
+Written when the atlas recorded 726 review items: 178 required, all resolved, so nothing
+outstanding blocked a release; the rest were confirmations the pipeline asked for after making a
+defensible choice of its own. The sheet reads the current review universe, whatever its size.
 
-Read one at a time that is 542 open items. Grouped by what is actually being asked, they collapse
+Read one at a time those are hundreds of open items. Grouped by what is actually being asked, they collapse
 to a handful of questions, each repeated across tens or hundreds of structures. This writes the
 sheet that says which ones, what the pipeline does about each today, how many structures each
 covers, and how many observations each withholds — which is the part worth spending effort on.

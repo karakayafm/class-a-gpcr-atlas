@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
 from common.canonical import canonical_dumps, content_sha256   # noqa: E402
-from common.http import utc_now                                # noqa: E402
+from common.http import utc_now, retrieved_at                  # noqa: E402
 
 CFG = json.loads((ROOT / "config/phase3/coordinate_policy.json").read_text(encoding="utf-8"))
 TPL = CFG["primary_source"]["url_template"]
@@ -46,7 +46,7 @@ def fetch(pdb_id: str, timeout: float, retries: int, refresh: bool) -> dict:
             row.update(coordinate_availability="cache_corrupt_removed",
                        failure_reason=f"{type(exc).__name__}", http_status=None)
             return row
-        row.update(resolved_url=url, http_status=200, cache_hit=True,
+        row.update(resolved_url=url, http_status=200, cache_hit=True, retrieved_at=retrieved_at(path),
                    compressed_bytes=len(raw), decompressed_bytes=len(dec),
                    compressed_sha256=hashlib.sha256(raw).hexdigest(),
                    decompressed_sha256=hashlib.sha256(dec).hexdigest(),

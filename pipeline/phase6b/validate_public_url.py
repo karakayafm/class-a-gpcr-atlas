@@ -67,10 +67,12 @@ def main() -> int:
     manifest = None
     if gm.get("status") == 200:
         manifest = json.loads(gm["body"])
-        check("payload", "manifest_declares_11_families",
-              manifest.get("family_count") == 11, manifest.get("family_count"))
-        check("payload", "manifest_declares_1358_structures",
-              manifest.get("totals", {}).get("structures") == 1358,
+        # The deployed site must say what the local build says, whatever the universe size.
+        local = json.loads((ROOT / "data/web/global/manifest.json").read_text(encoding="utf-8"))
+        check("payload", "manifest_family_count_matches_build",
+              manifest.get("family_count") == local["family_count"], manifest.get("family_count"))
+        check("payload", "manifest_structure_count_matches_build",
+              manifest.get("totals", {}).get("structures") == local["totals"]["structures"],
               manifest.get("totals", {}).get("structures"))
         fam = manifest["families"][0]
         fm = get("data/web/" + fam["manifest_url"])
@@ -81,18 +83,18 @@ def main() -> int:
     if ov.get("status") == 200:
         o = json.loads(ov["body"])
         c = o.get("counts", {})
-        check("overlay", "review_gate_active_189_items",
-              c.get("human_review_required_items") == 189, c)
-        check("overlay", "review_gate_reports_two_exclusions",
-              o.get("effect_counts_open_items", {})
-               .get("exclude_from_public_beta_pooled_analysis") == 2,
+        lo = json.loads((ROOT / "data/web/overlay/global/review_gate_index.json").read_text(encoding="utf-8"))
+        check("overlay", "review_gate_item_count_matches_build",
+              c.get("human_review_required_items") == lo["counts"]["human_review_required_items"], c)
+        check("overlay", "review_gate_exclusions_match_build",
+              o.get("effect_counts_open_items") == lo.get("effect_counts_open_items"),
               o.get("effect_counts_open_items"))
     fv = get("data/web/overlay/global/family_validation_status.json")
     check("overlay", "validation_disclosure_200", fv.get("status") == 200, fv.get("status"))
     if fv.get("status") == 200:
         v = json.loads(fv["body"])
-        check("overlay", "validation_covers_11_families",
-              len({r["major_family_id"] for r in v["rows"]}) == 11)
+        check("overlay", "validation_covers_every_family",
+              len({r["major_family_id"] for r in v["rows"]}) == (manifest or {}).get("family_count"))
         check("overlay", "aminergic_not_overclaimed",
               all(r["major_family_id"] == "001_001" for r in v["rows"]
                   if r["transfer_status"] == "reference_tested_within_scope"))

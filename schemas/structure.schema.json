@@ -79,12 +79,6 @@
       ],
       "description": "GPCRdb preferred chain; not re-derived here."
     },
-    "chain_candidates": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
     "experimental_method": {
       "type": [
         "string",

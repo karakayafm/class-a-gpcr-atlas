@@ -15,6 +15,10 @@ This couples a build to the published tree, which is not ideal - the alternative
 pipeline/overlays/ on every build, which re-downloads ~1000 entries for files that did not change.
 The step is loud when the source is missing rather than silently producing a site whose viewer is
 half dead.
+
+It fills gaps and never overwrites: when pipeline/overlays/ has been run on the build itself
+(--web data/web), what it wrote is newer than the published copy. Files are carried only for
+structures the build contains, so a structure that left the universe does not come back.
 """
 from __future__ import annotations
 
@@ -50,13 +54,14 @@ def main() -> int:
             return 1
         d = dst / name
         d.parent.mkdir(parents=True, exist_ok=True)
-        if d.is_file() and d.stat().st_size == s.stat().st_size:
+        if d.is_file():
             skipped += 1
         else:
             shutil.copyfile(s, d); copied += 1
 
+    built = {p.name for p in (args.web.resolve() / "structures").glob("*") if p.is_dir()}
     for entry in sorted((src / "structures").glob("*")):
-        if not entry.is_dir():
+        if not entry.is_dir() or entry.name not in built:
             continue
         for name in STRUCTURE_FILES:
             s = entry / name
@@ -64,7 +69,7 @@ def main() -> int:
                 continue
             d = dst / "structures" / entry.name / name
             d.parent.mkdir(parents=True, exist_ok=True)
-            if d.is_file() and d.stat().st_size == s.stat().st_size:
+            if d.is_file():
                 skipped += 1
             else:
                 shutil.copyfile(s, d); copied += 1

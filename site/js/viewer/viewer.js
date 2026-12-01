@@ -1,14 +1,17 @@
 // Site-aware 3D viewer. Small-molecule pockets and polymer interfaces use different
 // terminology, different default representations and different camera framing.
 import { t, siteClassLabel } from "../core/i18n.js";
+import * as SCENE from "./scene.js";
 import { el, clear } from "../components/dom.js";
+import { residueNumberLabel } from "../views/names.js";
 import { loadBundleMeta, bundleCifUrl, loadReceptorResidues, errorMessage, loadOverlay, base }
   from "../data/loader.js";
 import * as LC from "./lifecycle.js";
 
 let comp = null, meta = null, current = null, reps = {};
 let ligandMode = "cartoon";
-let viewerBackground = "black";
+// White by default (owner review, 2026-11-30); the Scene palette switches it.
+let viewerBackground = "white";
 /* Every generic-numbered residue of the receptor chain, not only the ligand's contact shell.
    The coordinates always held the whole chain; what was missing was the table saying which
    residue carries which generic number, so a position outside the pocket could be named in the
@@ -33,6 +36,13 @@ let measureMode = false;
 /* Whether the contacting side chains are on screen, so switching measurement mode can redraw them
    in the other form without turning on a layer the reader had switched off. */
 let contactsOn = true;
+/* Whether the receptor cartoon is on screen, so redrawing the scene (a colour or stick-weight change)
+   does not bring back a cartoon the reader switched off. */
+let cartoonOn = true;
+/* The distance text on the protein-ligand lines, kept apart from the lines themselves: on by default
+   for a single structure, off in a superposition, where two sets of numbers in one pocket are most of
+   what clutters it. One value per case, so switching one does not change the other. */
+const distancesOn = { single: true, superposed: false };
 /* Show only what the reader picked. The pocket layer is a good default and a poor place to work:
    twenty side chains, their labels and the interaction lines between them are most of what is on
    screen, and a reader who has chosen three residues is looking past all of it. */
@@ -56,6 +66,19 @@ const selectedResidues = new Set();
 const selectedMotifs = new Set();
 const HELICES = ["TM1", "TM2", "TM3", "TM4", "TM5", "TM6", "TM7"];
 const POLYMER = { extracellular_polymer_interface: 1, tethered_ligand_interface: 1 };
+/* A protein or peptide ligand is drawn as a chain wherever it binds. The site class alone used to decide,
+   so an antibody on the intracellular face (3VG9 Fab2838, 5JQH Nb60) fell to the small-molecule path,
+   which selects hetero atoms only, and nothing was drawn. */
+function polymerObs(o) {
+  return !!(o && (POLYMER[o.binding_site_class] ||
+    (o.ligand_selection && o.ligand_selection.selection_kind === "polymer_chain")));
+}
+/* Labels carry identity in their text colour on one shared near-black background. Tinting the
+   background instead fails both ways: dark enough to read white text against it is
+   indistinguishable from black, light enough to recognise and the text stops being legible.
+   The align module paints an overlay's labels with the same value, so a label means the same
+   thing whichever structure carries it. */
+export const LABEL_BACKGROUND = "#111111";
 const MOTIF_SPECS = {
   PIF_connector: { positions:["3x40","5x50","6x44"], expected:{
     "3x40":["I"], "5x50":["P"], "6x44":["F"] } },
@@ -76,6 +99,16 @@ const MOTIF_POSITIONS = {
   sodium_pocket_network:["2x50","3x39","7x45","7x46","7x49"]
 };
 function backgroundColor() { return viewerBackground === "white" ? "#ffffff" : "#0b0d10"; }
+/* Light-background palette: W(dark, light) picks the shade for the current
+   background. The light shades are the same hues, darkened until they read on white. */
+const onWhite = () => viewerBackground === "white";
+const W = (dark, light) => (onWhite() ? light : dark);
+/* Ligand carbons and the ribbon on white: yellow ligand, slate ribbon (chosen from three candidates,
+   owner review 2026-11-30). Ligand colour is one of the atlas's structure colours. */
+const LIGHT = { ligand: "#c9a227", cartoon: "#9fb0bf", opacity: 0.5 };
+function cartoonColour() { return W("#646a73", LIGHT.cartoon); }
+/* Only the front faces on white: the back faces of a translucent ribbon read as dark stripes there. */
+function cartoonOpacity() { return W(CARTOON_OPACITY, LIGHT.opacity); }
 export function currentBackground() { return viewerBackground; }
 export function setBackground(mode) {
   viewerBackground = mode === "white" ? "white" : "black";
@@ -86,9 +119,15 @@ export function setBackground(mode) {
      white has to restore NGL's own per-interaction label colouring, and rebuilding restores it by
      construction instead of by naming a value we would be guessing at. Only rebuilt if the lines
      are on screen - if the reader turned them off, they stay off. */
-  if (reps.lines) addDisplayedInteractions();
+  // Every interaction layer, not only the protein-ligand one: waters and ions or the helical layers
+  // can be on alone, and their metal and hydrogen-bond colours depend on the background too.
+  if (Object.keys(reps).some(k => k.startsWith("lines"))) addDisplayedInteractions();
   // The carbon overlay is background-dependent for the same reason and is rebuilt with it.
   if (reps.ligand) addDisplayedLigands();
+  if (contactsOn) addContactSideChains();
+  if (reps.cartoon) addRep("cartoon", "cartoon", { sele: receptorSelection(), color: cartoonColour(), opacity: cartoonOpacity(), side: W("double", "front") });
+  measureDraw();
+  restylePartners();
 }
 
 function sel(residues) {
@@ -99,12 +138,40 @@ function sel(residues) {
 function activeReceptorChain() {
   const o = obs();
   const chain = o && (o.contact_receptor_details || [])[0] && o.contact_receptor_details[0].auth_asym_id;
-  return chain || (meta && meta.receptor_chains && meta.receptor_chains[0]) || "";
+  // With no ligand to choose the copy, the one the G protein is bound to (9VPM, 9VPN), so the
+  // transducer layer does not float beside a copy it never touched.
+  const tx = transducerEntry() && transducerEntry().receptor_chain;
+  const copies = (meta && meta.receptor_chains) || [];
+  return chain || (tx && copies.includes(tx) ? tx : copies[0]) || "";
 }
 
+/* The receptor copies drawn: the active chain, and any other receptor copy the active observation
+   touches. A ligand between two protomers (9M88 AF64394) would otherwise leave the second
+   protomer's contact side chains floating beside a single cartoon. */
+function shownReceptorChains() {
+  const first = activeReceptorChain();
+  const receptors = new Set((meta && meta.receptor_chains) || []);
+  const out = first ? [first] : [];
+  for (const d of (obs() && obs().contact_receptor_details) || [])
+    if (receptors.has(d.auth_asym_id) && !out.includes(d.auth_asym_id)) out.push(d.auth_asym_id);
+  return out;
+}
+
+/* The other receptor copies of the deposited assembly (a dimer's second protomer): the bundle's
+   dimer_chains, and any receptor chain in it that the current ligand does not reach. Display only -
+   contacts, residue lists and the pooled analyses stay on the copy the ligand is paired with. */
+function dimerChains() {
+  const shown = new Set(shownReceptorChains());
+  return [...new Set([...((meta && meta.receptor_chains) || []), ...((meta && meta.dimer_chains) || [])])]
+    .filter(c => !shown.has(c));
+}
+export function hasDimer() { return dimerChains().length > 0; }
+export function dimerSummary() { return dimerChains().join(", "); }
+export function dimerShown() { return !!reps.dimer; }
+
 function receptorSelection() {
-  const chain = activeReceptorChain();
-  return chain ? ":" + chain : "polymer";
+  const chains = shownReceptorChains();
+  return chains.length ? chains.map(c => ":" + c).join(" or ") : "polymer";
 }
 
 function withoutHydrogen(selection) { return "(" + selection + ") and not hydrogen"; }
@@ -117,7 +184,7 @@ function ligandSelection(o) {
   // selection fragments peptide/protein ligands and makes their backbone look
   // missing.  The bundle already records the ligand chain paired with this
   // receptor instance, so polymer interfaces must display that complete chain.
-  if (POLYMER[o.binding_site_class] && (o.ligand_selection.chains || []).length)
+  if (polymerObs(o) && (o.ligand_selection.chains || []).length)
     return o.ligand_selection.chains.map(chain => ":" + chain).join(" or ");
   // Ligand selections may contain symmetry-related copies from every protomer.
   // The contact list identifies the copy paired with the active receptor chain, so it is
@@ -181,7 +248,7 @@ function addCovalentHighlight(o) {
   addRep("covalent_atoms", "ball+stick", { sele:"@" + best.join(","),
     colorScheme:"element", scale:1.18, aspectRatio:2.2 });
   addRep("covalent_bond", "distance", { atomPair:[best], colorValue:0xf28c00,
-    labelColor:0xffb14a, labelUnit:"angstrom", labelSize:0.9, labelFixedSize:true,
+    labelColor:W(0xffb14a, 0xb25f00), labelUnit:"angstrom", labelSize:0.9, labelFixedSize:true,
     useCylinder:false, linewidth:5 });
 }
 
@@ -189,7 +256,7 @@ function addCovalentHighlight(o) {
    brightest thing in it - white against the dark receptor rather than NGL's default grey, which
    sits at about the same value as the cartoon behind it. Which colour that is has to follow the
    background: white carbons on the white background would be an invisible ligand. */
-function ligandCarbonColour() { return viewerBackground === "black" ? "#ffffff" : "#2b2f36"; }
+function ligandCarbonColour() { return viewerBackground === "black" ? "#ffffff" : LIGHT.ligand; }
 
 /* An overlay on the carbons only, not a recolour of the ligand: N, O, S and the halogens keep
    their element colours, which is most of what makes a ligand readable as a chemical structure. */
@@ -202,7 +269,7 @@ function addSelectedCarbonHighlight(key, type, selection, params={}) {
 function addLigandRepresentation(o, key="ligand", selected=false) {
   if (!o || !o.ligand_selection) return;
   const lsel = ligandSelection(o);
-  if (POLYMER[o.binding_site_class]) {
+  if (polymerObs(o)) {
     if (ligandMode === "licorice") {
       addRep(key, "licorice", { sele:withoutHydrogen(lsel),
         colorScheme:"element", opacity:0.96, radiusScale:1.08 });
@@ -253,13 +320,17 @@ export function hasCovalentBond() {
 
 export function isPolymerLigand() {
   const o = obs();
-  return !!(o && POLYMER[o.binding_site_class]);
+  return polymerObs(o);
 }
 
 export async function open(host, pdb, observationId, onStatus) {
   const NGL = window.NGL;
   if (!NGL) { onStatus(t("err_webgl")); return null; }
   onStatus(t("loading_structure"));
+  /* The previous base structure is let go at once, as close() does: until the new one has loaded there
+     is no structure to superpose onto, and an add started in this window must be refused, not fitted
+     to a component of the stage about to be replaced. */
+  comp = null;
   /* Cleared before the new structure loads, not only in close(). Opening a second structure while
      the modal stays open - which changing the address does - left the previous structure's residue
      table in place, and every position in it keyed by an auth_seq_id that means something else
@@ -269,9 +340,12 @@ export async function open(host, pdb, observationId, onStatus) {
   residueTable = []; queryResidues.clear(); queryPositions = [];
   measureAtoms.length = 0; measureKept.length = 0; measureMode = false;
   focusSelection = false; uniformColour = null; foreignTables.clear();
-  interactionLayers.ligand = true; interactionLayers.inter = false;
-  interactionLayers.intra = false; ligandShown = true; lipidOverlay = null; transducerOverlay = null;
-  partnerContacts.lipids = null; partnerContacts.transducer = null; partnerWanted.lipids = false;
+  interactionLayers.ligand = false; interactionLayers.inter = false;
+  interactionLayers.intra = false; interactionLayers.waterIon = false;
+  ligandShown = true; cartoonOn = true; watersOn = true;
+  distancesOn.single = true; distancesOn.superposed = false; lipidOverlay = null; transducerOverlay = null;
+  partnerContacts.lipids = null; partnerContacts.transducer = null;
+  partnerLabels.lipids = null; partnerLabels.transducer = null; partnerWanted.lipids = false;
   partnerWanted.transducer = false;
   // Which structures have their lipids in the lipid overlay rather than the bundle. Fetched once;
   // a build without the overlay answers null, and the bundle's own lipids still work.
@@ -299,8 +373,12 @@ export async function open(host, pdb, observationId, onStatus) {
   labelCanvas(host, pdb);
   try { stage.signals.clicked.add(onScenePick); } catch (e) {}
   LC.resizeStageIfVisible();
+  // Open on the ligand the structure is about, not a lone ion listed beside it (21LT, 7F53, 4EIY
+  // listed calcium or sodium first and opened on it).
+  const drawn = meta.observations.filter(o => o.ligand_selection);
+  const loneIon = o => ION_COMPONENTS.has(String(o.ligand_entity_id || "").split(":")[3]);
   current = observationId ||
-    (meta.observations.find(o => o.ligand_selection) || meta.observations[0] || {}).observation_id;
+    (drawn.find(o => !loneIon(o)) || drawn[0] || meta.observations[0] || {}).observation_id;
   applyDefaults();
   onStatus("");
   return meta;
@@ -332,6 +410,8 @@ export function setQueryPositions(positions) {
     if (want.has(r.p)) queryResidues.add(residueKey(r.c, r.n));
   }
   redrawSelections();
+  repaintOverlays();                     // each superposed structure marks its own residues there
+  releaseFocusIfEmpty();
   return queryResidues.size;
 }
 export function queryPositionList() { return queryPositions.slice(); }
@@ -421,7 +501,7 @@ function measureAtomLabel(atom) {
    representation the reader has to look past. */
 function contactRepType() { return measureMode ? "ball+stick" : "licorice"; }
 function contactRepParams(residues) {
-  const base = { sele:withoutHydrogen(sel(residues)), colorScheme:"element", colorValue:0x8ab8e8 };
+  const base = { sele:withoutHydrogen(sel(residues)), colorScheme:"element", colorValue:W(0x8ab8e8, 0x3d7cc0) };
   return measureMode ? Object.assign({ aspectRatio:1.9, scale:0.30 }, base) : base;
 }
 /* Every contacting side chain the current observations name, in whichever form the mode calls for.
@@ -430,7 +510,7 @@ function addContactSideChains() {
   dropByPrefix("contacts"); dropByPrefix("iface");
   if (focusSelection) return;
   ligandObservations().forEach((o, i) =>
-    addRep((POLYMER[o.binding_site_class] ? "iface_" : "contacts_") + i,
+    addRep((polymerObs(o) ? "iface_" : "contacts_") + i,
       contactRepType(), contactRepParams(o.contact_receptor_residues)));
 }
 
@@ -490,7 +570,7 @@ function measureDraw() {
       const at = p.length === 2
         ? [(p[0][0]+p[1][0])/2, (p[0][1]+p[1][1])/2, (p[0][2]+p[1][2])/2]
         : p[1];
-      shape.addText(at, [1, 1, 1], 2.2, text);
+      shape.addText(at, onWhite() ? [0.12, 0.13, 0.15] : [1, 1, 1], 2.2, text);
       drew = true;
     }
   }
@@ -554,6 +634,9 @@ export function setFocusSelection(on) {
   if (contactsOn) addContactSideChains();
   addContactLabels(claimedResidues());
   addDisplayedInteractions();
+  // The superposed structures drop their own contact layers with this one; without the repaint
+  // "only the selection" emptied the base structure's pocket and left every overlay's in place.
+  repaintOverlays();
   if (focusSelection) frameSelection();
   return focusSelection;
 }
@@ -574,8 +657,12 @@ export function setMeasureMode(on, onChange) {
   measureMode = !!on;
   measureChanged = onChange || measureChanged;
   if (was !== measureMode && contactsOn) addContactSideChains();
+  // The ligand too, so every ball-and-stick on screen is at the measurement weight together.
+  if (was !== measureMode && ligandShown) addDisplayedLigands();
   if (was !== measureMode) restylePartners();
-  if (!measureMode) { measureAtoms.length = 0; measureKept.length = 0; measureDraw(); }
+  // Leaving measurement mode drops the set being built, never the kept measurements: they stay on
+  // screen and in the list until cleared (owner review, 2026-11-30). A new structure clears them.
+  if (!measureMode) { measureAtoms.length = 0; measureDraw(); }
   if (measureChanged) measureChanged();
   return measureMode;
 }
@@ -649,11 +736,20 @@ export function setUniformColour(hex) {
   const next = hex || null;
   if (next === uniformColour) return;
   uniformColour = next;
+  // Back to a single structure: whatever the scene menu hid comes back, as it was before.
+  if (!next && comp) { try { comp.setVisibility(true); } catch (e) {} }
   repaintCoat();
 }
+/* The base structure's visibility in a superposition scene - the scene menu's row switch. Only the
+   component is hidden; its fit, the overlays' RMSD and displacements, and every export are unchanged. */
+export function setVisible(on) { if (comp) { try { comp.setVisibility(!!on); } catch (e) {} } }
+export function isVisible() { return comp ? comp.visible !== false : true; }
+/* Redraw every structure in the scene after the colour mode or the stick weight changes. */
+export function repaintScene() { repaintCoat(); if (overlayRepaint) overlayRepaint(); }
 function repaintCoat() {
   if (!comp || !meta) return;
-  addRep("cartoon", "cartoon", { sele: receptorSelection(), color: "#646a73", opacity: CARTOON_OPACITY });
+  if (cartoonOn) addRep("cartoon", "cartoon", { sele: receptorSelection(), color: cartoonColour(), opacity: cartoonOpacity(), side: W("double", "front") });
+  else dropRep("cartoon");
   const o = obs();
   if (o && o.ligand_selection) {
     // A ligand the reader hid stays hidden when the coat changes - superposing a structure or
@@ -662,6 +758,11 @@ function repaintCoat() {
     if (contactsOn) addContactSideChains();
     addDisplayedInteractions();
   }
+  if (partnerWanted.lipids) {
+    const s = lipidSelection(), ls = lipidStyle();
+    if (s) addRep("lipids", ls.type, Object.assign({ sele: s }, ls.params));
+  }
+  if (watersOn) addWaters();
   redrawSelections();
 }
 export function uniformColourValue() { return uniformColour; }
@@ -772,9 +873,11 @@ function obs() { return (meta && meta.observations || []).find(o => o.observatio
 function keepsOwnColour(key, type) {
   // Selected residues are part of the receptor, so under a coat they wear its colour, as the
   // superposed structures' selected residues already do; their labels and the motif picks do not.
-  return type === "label" || key.startsWith("measure") ||
+  // Interaction lines are not atoms: they keep their interaction-type colours under any coat, as the
+  // superposed structures' lines always have.
+  return type === "label" || type === "contact" || key.startsWith("measure") ||
     (key.startsWith("picked_") && key !== "picked_residues") || key.startsWith("query_") ||
-    key === "lipids" ||
+    key === "lipids" || key === "waters" ||
     key.endsWith("_labels");
 }
 
@@ -796,9 +899,10 @@ const ATOMISTIC = { licorice:1, "ball+stick":1, spacefill:1, hyperball:1, line:1
    scene actually needs - the colour still says which structure a ligand belongs to, because carbon
    is most of every ligand, while the atoms that decide what a contact *is* stay readable. */
 function uniformParams(type, coat) {
-  return ATOMISTIC[type]
-    ? { colorScheme: "element", colorValue: coat }
-    : { color: coat, colorScheme: undefined };
+  // The superposition scene's colour mode decides (scene.js): the structure's colour on every atom,
+  // or on carbon with the heteroatoms in their element colours.
+  const p = SCENE.colourParams(type, coat);
+  return ATOMISTIC[type] ? p : { color: coat, colorScheme: undefined };
 }
 
 
@@ -818,6 +922,11 @@ function addRep(key, type, params) {
     delete p.color; delete p.colorScheme; delete p.colorValue;
     Object.assign(p, uniformParams(type, uniformColour));
     if (p.colorScheme === undefined) delete p.colorScheme;
+    // And at the scene's stick weight: thinner than a single structure (scene.js).
+    p = SCENE.weighted(type, p, measureMode);
+  } else {
+    // A structure on its own is thinned less, and its cartoon not at all (scene.js).
+    p = SCENE.weighted(type, params, measureMode, false);
   }
   try { reps[key] = comp.addRepresentation(type, p); } catch (e) { return null; }
   return reps[key];
@@ -837,8 +946,10 @@ export function applyDefaults() {
   if (transducerOverlay) transducerOverlay.setVisibility(false);
   const rc = receptorSelection();
   ligandMode = "cartoon";
+  // What is redrawn below is what the layer menu must read back: the cartoon and the ligand are on.
+  cartoonOn = true; ligandShown = true; watersOn = true;
   selectedResidues.clear(); selectedMotifs.clear();
-  addRep("cartoon", "cartoon", { sele: rc, color: "#646a73", opacity: CARTOON_OPACITY });
+  addRep("cartoon", "cartoon", { sele: rc, color: cartoonColour(), opacity: cartoonOpacity(), side: W("double", "front") });
   const o = obs();
   if (o && o.ligand_selection) {
     const all = ligandObservations();
@@ -846,11 +957,14 @@ export function applyDefaults() {
     addContactSideChains();
     addDisplayedInteractions();
     addCovalentHighlight(o);
+    addWaters();
     contactsOn = true;
     contactLabelsOn = true;
     addContactLabels();
-    frame(all.map(lig => "(" + ligandSelection(lig) + ") or (" +
-      sel(lig.contact_receptor_residues) + ")").join(" or "));
+    /* Framed on the observation being shown, not on every ligand drawn: in a structure with an
+       orthosteric and an allosteric ligand (8FX5) the two sites together pulled the camera back to
+       hold both, and the pocket the reader opened was small in the middle of the canvas. */
+    framePocket(ligandSelection(o), ligandSelection(o) + " or " + sel(o.contact_receptor_residues));
   } else {
     comp.autoView(400);
   }
@@ -859,6 +973,43 @@ export function applyDefaults() {
 export function frame(selection) {
   if (!comp) return;
   try { comp.autoView(selection, 400); } catch (e) { comp.autoView(400); }
+}
+/* The pocket framed as a sphere around the ligand rather than as a box. NGL zooms to the longest side
+   of the bounding box, so a pocket of thirty residues spread along the bundle (8FX5) left the camera
+   far out while a compact one (7TRS) sat well. The radius is where 75% of the ligand and contacting
+   atoms lie from the ligand's centre, so a few outlying side chains do not pull the camera back. */
+const POCKET_QUANTILE = 0.75;
+const POCKET_CLOSER = 0.85;              // a little nearer than NGL's own fit, which leaves a wide margin
+/* One residue, close up: a sphere of RESIDUE_RADIUS around its atoms' centre, which keeps its
+   neighbours and the nearby ligand in view. For a residue picked from the pocket table. */
+const RESIDUE_RADIUS = 8;
+export function frameResidue(chain, seq) {
+  const stage = LC.getStage();
+  if (!comp || !stage) return false;
+  const s = residueKey(chain, seq);
+  try {
+    const centre = comp.getCenter(s);
+    const side = 2 * RESIDUE_RADIUS;
+    const cube = { getSize: v => { v.x = side; v.y = side; v.z = side; return v; } };
+    stage.animationControls.zoomMove(centre, stage.getZoomForBox(cube), 400);
+    return true;
+  } catch (e) { frame(s); return true; }
+}
+function framePocket(ligandSele, pocketSele) {
+  const stage = LC.getStage();
+  if (!comp || !stage || !window.NGL) return frame(pocketSele);
+  try {
+    const centre = comp.getCenter(ligandSele);
+    const d = [];
+    comp.structure.eachAtom(a => { d.push(Math.hypot(a.x - centre.x, a.y - centre.y, a.z - centre.z)); },
+                            new window.NGL.Selection("(" + pocketSele + ") and not hydrogen"));
+    if (d.length < 4) return frame(pocketSele);
+    d.sort((x, y) => x - y);
+    const side = 2 * Math.max(6, d[Math.min(d.length - 1, Math.floor(POCKET_QUANTILE * d.length))]);
+    // getZoomForBox reads only the box's size: a cube of the sphere's diameter.
+    const cube = { getSize: v => { v.x = side; v.y = side; v.z = side; return v; } };
+    stage.animationControls.zoomMove(centre, POCKET_CLOSER * stage.getZoomForBox(cube), 400);
+  } catch (e) { frame(pocketSele); }
 }
 
 function residueKey(chain, seq) { return String(seq) + ":" + String(chain); }
@@ -936,7 +1087,7 @@ function addContactLabels(exclude) {
    on the white background - a navy figure beside a navy hydrogen bond, an amber one beside an
    amber stacking contact. On the black background the navy is all but invisible, so there the
    labels are forced white and the lines keep carrying the interaction type. */
-function contactLabelColour() { return viewerBackground === "black" ? "white" : undefined; }
+function contactLabelColour() { return viewerBackground === "black" ? "white" : "#2b2f36"; }
 /* Hydrogen bonds are drawn light green rather than NGL's blue.
  *
  * The colour cannot be asked for: NGL's contact representation has no colour parameter and assigns
@@ -962,8 +1113,21 @@ const RECOLOURED_CONTACTS = [
   { key:"hbond", types:["hydrogenBond", "waterHydrogenBond", "backboneHydrogenBond"],
     rgb:[0x7f / 255, 0xe0 / 255, 0xa0 / 255], label:"#7fe0a0" },
   { key:"phobic", types:["hydrophobic"],
-    rgb:[0xd8 / 255, 0xa5 / 255, 0x31 / 255], label:"#d8a531" }
+    rgb:[0xd8 / 255, 0xa5 / 255, 0x31 / 255], label:"#d8a531" },
+  // NGL draws metal coordination in a dark violet that disappears on black (4BVN's sodium); a light
+  // lavender on black, a deep violet on white (owner review, 2026-11-30).
+  { key:"metal", types:["metalCoordination"],
+    rgb:[0xc8 / 255, 0xa2 / 255, 0xff / 255], label:"#c8a2ff" }
 ];
+const RECOLOURED_CONTACTS_LIGHT = [
+  { key:"hbond", types:["hydrogenBond", "waterHydrogenBond", "backboneHydrogenBond"],
+    rgb:[0x1e / 255, 0x9e / 255, 0x57 / 255], label:"#17804a" },
+  { key:"phobic", types:["hydrophobic"],
+    rgb:[0xb0 / 255, 0x7d / 255, 0x0c / 255], label:"#8f6508" },
+  { key:"metal", types:["metalCoordination"],
+    rgb:[0x6a / 255, 0x2f / 255, 0xb0 / 255], label:"#5a2796" }
+];
+function recolouredContacts() { return onWhite() ? RECOLOURED_CONTACTS_LIGHT : RECOLOURED_CONTACTS; }
 /* Which types NGL computes unless told otherwise. Backbone and weak hydrogen bonds and water-
    mediated ones are off in NGL and stay off here except where a caller asks - the helical layers
    do, because backbone hydrogen bonds are most of what holds a helix together. */
@@ -979,7 +1143,7 @@ function buildSplitContacts(add, params, wanted) {
   const off = {};
   for (const t of ALL_CONTACT_TYPES) off[t] = false;
   const claimed = new Set();
-  for (const group of RECOLOURED_CONTACTS) {
+  for (const group of recolouredContacts()) {
     const mine = group.types.filter(t => enabled[t]);
     for (const t of group.types) claimed.add(t);
     if (!mine.length) continue;
@@ -1037,12 +1201,24 @@ function repaintBuffers(element, rgb) {
    touch each other. They are off by default because a receptor's intra-helical hydrogen bonds are
    every backbone i,i+4 pair in every helix, which is the shape of an alpha helix and about two
    hundred and fifty lines. */
-const interactionLayers = { ligand:true, inter:false, intra:false };
+/* Off by default, every one: a pocket opened with its interaction lines already drawn was mostly
+   lines. The reader turns on the kind they came to look at (the layer menu). */
+const interactionLayers = { ligand:false, inter:false, intra:false, waterIon:false };
 /* Whether the ligand itself is on screen. The protein-ligand lines run to it, so they go when it
    goes - but the helical layers describe the receptor and have no reason to. Tracked rather than
    folded into the layer flag, so re-showing the ligand brings its lines back without the reader
    having to switch them on again. */
 let ligandShown = true;
+/* Pocket waters (meta.water_residues): on whenever the bundle has any, like the ligand. */
+let watersOn = true;
+/* The distance text for the case on screen now: a single structure, or a superposition. */
+export function distancesShown() { return uniformColour ? distancesOn.superposed : distancesOn.single; }
+export function setDistances(on) {
+  distancesOn[uniformColour ? "superposed" : "single"] = !!on;
+  redrawInteractions();
+}
+export function cartoonShown() { return cartoonOn; }
+export function ligandModeNow() { return ligandMode; }
 export function interactionLayerState() { return Object.assign({}, interactionLayers); }
 /* Read back by the panel when it is rebuilt, so a ligand the reader hid is not offered as visible. */
 export function ligandIsShown() { return ligandShown; }
@@ -1165,24 +1341,59 @@ const CARTOON_OPACITY = 0.68;
 
 function redrawInteractions() {
   dropByPrefix("lines");
-  /* Only the ligand's lines go when the reader asks to see the selection alone: they run to the
-     contacting side chains, and with those hidden they would end in mid-air. The helical layers are
-     drawn over the selection itself, so showing the selection alone is the state they are most
-     wanted in - dropping them there left the reader looking at exactly the residues they had picked
-     and told that nothing connects them. */
-  if (interactionLayers.ligand && ligandShown && !focusSelection)
-    ligandObservations().forEach((o, i) => addInteractionLines(o, i ? "lines_extra_" + i : "lines"));
+  /* Showing the selection alone keeps the ligand's lines to the selected residues: those are on
+     screen, so the lines end on atoms. (They used to go altogether, so focusing on 6x51 and 6x52 with
+     protein-ligand interactions on showed neither residue's contacts - the one thing asked for.) The
+     helical layers are drawn over the selection itself. */
+  // The layer is on exactly when some interaction type is chosen for this structure (scene.js).
+  interactionLayers.ligand = SCENE.hasContactTypes(meta && meta.pdb_id);
+  if (interactionLayers.ligand && ligandShown) {
+    const only = focusSelection ? [...claimedResidues()] : null;
+    if (!only || only.length)
+      ligandObservations().forEach((o, i) => addInteractionLines(o, i ? "lines_extra_" + i : "lines", only));
+  }
   addHelicalInteractions();
+  addWaterIonInteractions();
 }
 
-function addInteractionLines(o=obs(), key="lines") {
-  if (!o || !o.ligand_selection) return;
-  const params = { sele:sel(o.contact_receptor_residues) + " or " +
-    ligandSelection(o), maxHbondDist:3.6, maxHydrophobicDist:4.2,
-    maxPiStackingDist:5.5, labelVisible:true, labelUnit:"angstrom", labelSize:0.72 };
+/* Waters and ions: the pocket waters and every metal or halide ion in the bundle, with their hydrogen
+   bonds and metal coordination to the receptor and the ligands. The protein-ligand layer cannot show
+   these - it is computed between the active observation's ligand and its contact shell, and a water
+   or an ion is neither (4BVN's sodium, 8H8J's calcium under the lodoxamide observation). */
+const ION_COMPONENTS = new Set(["NA", "K", "LI", "RB", "CS", "MG", "CA", "SR", "BA", "ZN", "MN", "FE",
+  "FE2", "CU", "CU1", "NI", "CO", "CD", "HG", "CL", "BR", "IOD"]);
+function ionSelection() {
+  if (!comp || !comp.structure) return "";
+  const keys = [];
+  comp.structure.eachResidue(r => { if (ION_COMPONENTS.has(r.resname)) keys.push(r.resno + ":" + r.chainname); });
+  return keys.length ? "(" + keys.join(" or ") + ")" : "";
+}
+export function hasWatersOrIons() { return !!(waterSelection() || ionSelection()); }
+function addWaterIonInteractions() {
+  if (!interactionLayers.waterIon) return;
+  const wi = [waterSelection(), ionSelection()].filter(Boolean).map(s => "(" + s + ")").join(" or ");
+  if (!wi) return;
+  const ligands = ligandObservations().map(o => ligandSelection(o)).filter(s => s && s !== "none");
+  const partner = [receptorSelection(), ...ligands].map(s => "(" + s + ")").join(" or ");
+  const params = { sele:"(" + wi + ") or (" + partner + ")", filterSele:[wi, partner],
+    maxHbondDist:3.6, labelVisible:distancesShown(), labelUnit:"angstrom", labelSize:0.72 };
   const colour = contactLabelColour();
   if (colour) params.labelColor = colour;
-  addSplitContacts(key, params, { weakHydrogenBond:true });
+  addSplitContacts("lines_waterion", params, { hydrogenBond:true, waterHydrogenBond:true,
+    metalCoordination:true, ionicInteraction:true, hydrophobic:false, halogenBond:false,
+    cationPi:false, piStacking:false, weakHydrogenBond:false, backboneHydrogenBond:false });
+}
+
+function addInteractionLines(o=obs(), key="lines", only=null) {
+  if (!o || !o.ligand_selection) return;
+  // `only`: residue keys to draw lines from instead of the whole contact shell (focus mode).
+  const receptor = only ? "(" + only.join(" or ") + ")" : sel(o.contact_receptor_residues);
+  // Both sides bracketed, so the ligand's own "and hetero" cannot bind across the receptor side.
+  const params = { sele:"(" + receptor + ") or (" + ligandSelection(o) + ")", maxHbondDist:3.6, maxHydrophobicDist:4.2,
+    maxPiStackingDist:5.5, labelVisible:distancesShown(), labelUnit:"angstrom", labelSize:0.72 };
+  const colour = contactLabelColour();
+  if (colour) params.labelColor = colour;
+  addSplitContacts(key, params, SCENE.contactWanted(meta && meta.pdb_id));
 }
 
 /* Kept as the name the rest of the module calls, but it no longer decides anything: the one place
@@ -1197,7 +1408,7 @@ export function contactResidues() {
   if ((o.contact_receptor_details || []).length) return o.contact_receptor_details.map(r => ({
     chain: r.auth_asym_id, seq: String(r.auth_seq_id),
     motif: r.generic_position ? oneLetter(r.residue_name) + genericShort(r.generic_position) : r.residue_name + r.auth_seq_id,
-    residue: r.residue_name + r.auth_seq_id,
+    residue: residueNumberLabel(r.residue_name, r.auth_seq_id, r.uniprot_position),
     distance: Number(r.min_distance_angstrom).toFixed(1) + " Å"
   }));
   const motifByResidue = new Map((meta.motif_residues || []).map(r =>
@@ -1254,7 +1465,23 @@ export function motifGroups() {
   });
 }
 
+/* Which structure the motif shortcuts draw on. null - the default - means every structure in the
+   scene, which is what the chips are usually pressed for. Set to a PDB id, they draw on that one
+   alone, for the reader who has four receptors superposed and wants to see one of them answer. */
+let motifScopePdb = null;
+export function motifScope() { return motifScopePdb; }
+export function setMotifScope(pdb) {
+  motifScopePdb = pdb ? String(pdb).toUpperCase() : null;
+  redrawSelections();
+  repaintOverlays();
+}
+/* True when this structure is the one the shortcuts are limited to, or when they are not limited. */
+export function motifScopeAllows(pdb) {
+  return !motifScopePdb || motifScopePdb === String(pdb || "").toUpperCase();
+}
+
 function residuesForMotif(id) {
+  if (!motifScopeAllows(meta && meta.pdb_id)) return [];
   if (id === "tm5_polar" || id === "aromatic_pocket") {
     const positions = id === "tm5_polar" ? new Set(["5x42","5x43","5x46","5x461"])
       : new Set(["6x48","6x51","6x52","7x42"]);
@@ -1337,9 +1564,13 @@ function redrawSelections() {
       const s = keys.join(" or ");
       addRep("picked_motifs", "ball+stick", { sele:withoutHydrogen(s), colorScheme:"uniform",
         colorValue:0x32b56b, scale:1.18, aspectRatio:2.1 });
+      /* Black behind the glyphs, identity in the glyphs. A green label on the green cartoon this
+         structure wears while superposition is on could not be read; the align module settled the
+         same question the same way, and a label means the same thing on either structure. */
       addRep("picked_motif_labels", "label", { sele: "(" + s + ") and .CA", labelType: "text",
-        labelText:labelTextFor(keys.map(k => byKey.get(k))), color:"white", backgroundColor:"#17683b",
-        backgroundOpacity:0.78, showBackground:true, fixedSize:false, labelSize:2.2, radius:0.8, zOffset:2 });
+        labelText:labelTextFor(keys.map(k => byKey.get(k))), color:uniformColour || "white",
+        backgroundColor:LABEL_BACKGROUND,
+        backgroundOpacity:0.8, showBackground:true, fixedSize:false, labelSize:2.2, radius:0.8, zOffset:2 });
     }
   }
 
@@ -1351,13 +1582,15 @@ function redrawSelections() {
     addRep("query_residues", "ball+stick", { sele:withoutHydrogen(sq), colorScheme:"uniform",
       colorValue:0x32b56b, scale:1.18, aspectRatio:2.1 });
     addRep("query_labels", "label", { sele:"(" + sq + ") and .CA", labelType:"text",
-      labelText:labelTextFor(rows), color:"white", backgroundColor:"#17683b",
-      backgroundOpacity:0.78, showBackground:true, fixedSize:false, labelSize:2.2,
+      labelText:labelTextFor(rows), color:uniformColour || "white",
+      backgroundColor:LABEL_BACKGROUND,
+      backgroundOpacity:0.8, showBackground:true, fixedSize:false, labelSize:2.2,
       radius:0.8, zOffset:2 });
   }
 
   // Rebuilt last, without whatever the layers above have just named.
   if (contactLabelsOn) addContactLabels(claimed);
+  for (const kind of ["lipids", "transducer"]) if (partnerLabels[kind]) drawPartnerLabels(kind);
   /* The intra-helical layer is drawn over the residues on screen, and this is what changes which
      those are. Redrawn only when that layer is on, so an ordinary click pays nothing for it. */
   if (interactionLayers.intra) redrawInteractions();
@@ -1381,9 +1614,28 @@ export function isResidueSelected(chain, seq) {
   return selectedResidues.has(residueKey(chain, seq));
 }
 
+/* A motif shortcut is one control over the whole scene, so a superposed structure has to answer it
+   too: the question these chips are pressed for is "where is this motif in the other receptor", and
+   until now they moved only the base structure, which made a chip look as though it had switched
+   the motif off. The align module registers its repaint here rather than being imported, for the
+   same reason the numbering tables are registered - importing it back would close a cycle. */
+let overlayRepaint = null;
+export function registerOverlayRepaint(fn) { overlayRepaint = typeof fn === "function" ? fn : null; }
+function repaintOverlays() { if (overlayRepaint) { try { overlayRepaint(); } catch (e) {} } }
+
+/* Which motifs are on, and which generic positions one covers, so an overlay resolves the same
+   motif against its own numbering instead of borrowing this structure's residue numbers. A motif
+   with no fixed position list answers null; the overlay then reads its own motif memberships. */
+export function selectedMotifIds() { return [...selectedMotifs]; }
+export function motifPositions(id) {
+  if (MOTIF_SPECS[id]) return MOTIF_SPECS[id].positions.slice();
+  return MOTIF_POSITIONS[id] ? MOTIF_POSITIONS[id].slice() : null;
+}
+
 export function toggleMotif(id) {
   selectedMotifs.has(id) ? selectedMotifs.delete(id) : selectedMotifs.add(id);
   redrawSelections();
+  repaintOverlays();
   releaseFocusIfEmpty();
   const residues = residuesForMotif(id);
   if (selectedMotifs.has(id) && residues.length) {
@@ -1397,6 +1649,7 @@ export function toggleMotif(id) {
 
 export function clearSelections() {
   selectedResidues.clear(); selectedMotifs.clear(); redrawSelections();
+  repaintOverlays();
   releaseFocusIfEmpty();
 }
 
@@ -1411,14 +1664,15 @@ export async function snapshot() {
 
 export function focusPocket() {
   const o = obs();
-  if (o && o.ligand_selection) frame(ligandSelection(o) + " or " + sel(o.contact_receptor_residues));
+  if (o && o.ligand_selection)
+    framePocket(ligandSelection(o), ligandSelection(o) + " or " + sel(o.contact_receptor_residues));
   else if (comp) comp.autoView(400);
 }
 
 export const toggles = {
-  cartoon(on) { const rc = receptorSelection();
+  cartoon(on) { const rc = receptorSelection(); cartoonOn = on;
     if (!on) { dropRep("cartoon"); return; }
-    addRep("cartoon", "cartoon", { sele:rc, color:"#646a73", opacity:CARTOON_OPACITY }); },
+    addRep("cartoon", "cartoon", { sele:rc, color:cartoonColour(), opacity: cartoonOpacity(), side: W("double", "front") }); },
   allLigands(on) {
     if (!on) { dropRep("all_lig"); return; }
     const all = (meta.observations || []).filter(o => o.ligand_selection)
@@ -1506,9 +1760,19 @@ export const toggles = {
       if (parts.length) return showPartnerContacts("lipids", parts);
     });
   },
+  waters(on) { watersOn = on; if (!on) { dropRep("waters"); return; } addWaters(); },
   ions(on) { if (!on) { dropRep("ions"); return; }
     const na = (meta.observed_sodium || []).map(r => r.auth_seq_id + ":" + r.auth_asym_id);
-    if (na.length) addRep("ions", "spacefill", { sele: na.join(" or "), color: "purple", scale: 0.4 }); },
+    // radiusScale, not scale: NGL ignores "scale" on spacefill, so the ion was drawn at its full van
+    // der Waals radius (2.27 A for Na). 0.3 gives 0.68 A, below the 1.0 A ionic radius, so the
+    // coordinating side chains stay visible (owner review, 2026-11-30).
+    if (na.length) addRep("ions", "spacefill", { sele: na.join(" or "), color: "purple", radiusScale: 0.3 }); },
+  dimer(on) {
+    const chains = dimerChains();
+    if (!on || !chains.length) { dropRep("dimer"); return; }
+    addRep("dimer", "cartoon", { sele: "(" + chains.map(c => ":" + c).join(" or ") + ") and protein",
+      color: "#7fa7d4", opacity: 0.85, side: W("double", "front") });
+  },
   aux(on) { if (!on || !meta.auxiliary_chains_included) { dropRep("aux"); return; }
     const a = (meta.auxiliary_chains || []).map(c => ":" + c).join(" or ");
     if (a) addRep("aux", "cartoon", { sele: a, color: "lightgrey", opacity: 0.5 }); },
@@ -1530,11 +1794,35 @@ function lipidSelection() {
   for (const o of (meta && meta.observations) || [])
     for (const r of (o.ligand_selection && o.ligand_selection.residues) || [])
       ligandKeys.add(residueKey(r[0] ?? r.auth_asym_id, r[1] ?? r.auth_seq_id));
+  // A bundle with several receptor copies carries each copy's lipids, but draws only the copies in
+  // shownReceptorChains(); the others' lipids would float beside it (9UWI, 6IBB, the 9LQ* dimers).
+  // Each lipid goes with its nearest receptor copy and is drawn when that copy is.
+  const copies = ((meta && meta.receptor_chains) || []);
+  const shown = new Set(shownReceptorChains());
+  const atomsOf = {};
+  if (copies.length > 1)
+    comp.structure.eachAtom(a => {
+      if (copies.includes(a.chainname) && !a.isHetero() && a.element !== "H")
+        (atomsOf[a.chainname] = atomsOf[a.chainname] || []).push([a.x, a.y, a.z]);
+    });
+  const nearestCopy = r => {
+    let best = null, bestD = Infinity;
+    r.eachAtom(a => {
+      for (const c of copies)
+        for (const p of atomsOf[c] || []) {
+          const d = (p[0] - a.x) ** 2 + (p[1] - a.y) ** 2 + (p[2] - a.z) ** 2;
+          if (d < bestD) { bestD = d; best = c; }
+        }
+    });
+    return best;
+  };
   const keys = new Set();
   comp.structure.eachResidue(r => {
     if (!LIPID_COMPONENTS.has(r.resname)) return;
     const key = residueKey(r.chainname, r.resno);
-    if (!ligandKeys.has(key)) keys.add(r.resno + ":" + r.chainname);
+    if (ligandKeys.has(key)) return;
+    if (copies.length > 1 && !shown.has(nearestCopy(r))) return;
+    keys.add(r.resno + ":" + r.chainname);
   });
   return keys.size ? [...keys].join(" or ") : null;
 }
@@ -1542,7 +1830,7 @@ function lipidSelection() {
    as the bundle, so the file is added to the scene as it is. Loaded the first time it is asked
    for and kept for the rest of this structure's session. */
 let lipidIndex, lipidOverlay = null;
-const LIPID_STYLE = { colorScheme: "element", colorValue: 0xc9ced4, radiusScale: 0.55, opacity: 0.9 };
+const LIPID_STYLE = { colorScheme: "element", get colorValue() { return W(0xc9ced4, 0x8a929b); }, radiusScale: 0.55, opacity: 0.9 };
 function lipidStyle() {
   return measureMode
     ? { type: "ball+stick", params: { colorScheme: "element", colorValue: LIPID_STYLE.colorValue,
@@ -1569,6 +1857,19 @@ async function showLipidOverlay() {
   lipidOverlay.addRepresentation(ls.type, ls.params);
   lipidOverlay.setVisibility(true);
 }
+/* Deposited waters between the ligand and the receptor (within 5 Å of both; build_bundles.py). The
+   bundle carries no other water, so these are the ones that can bridge the two. */
+function waterSelection() {
+  const w = (meta && meta.water_residues) || [];
+  return w.length ? "water and (" + w.map(r => r.auth_seq_id + ":" + r.auth_asym_id).join(" or ") + ")" : "";
+}
+function addWaters() {
+  const s = waterSelection();
+  if (s) addRep("waters", "spacefill", { sele: s, color: "#e8483f", radiusScale: 0.25 });
+}
+export function hasWaters() { return !!waterSelection(); }
+export function waterCount() { return ((meta && meta.water_residues) || []).length; }
+export function watersShown() { return watersOn && hasWaters(); }
 export function hasLipids() { return !!lipidSelection() || overlayHasLipids(); }
 
 /* What the lipids and the transducer touch on the receptor, drawn when their layer is switched on
@@ -1583,15 +1884,32 @@ export function hasLipids() { return !!lipidSelection() || overlayHasLipids(); }
    chains labelled by generic position; and for the transducer, its own contacting residues, which
    replace the 8 A interface shell the file carries. */
 const PARTNER_CONTACT_DIST = 4.0;
-const PARTNER_TINT = { lipids: 0xe3c77a, transducer: 0x7fd6d0 };
+const PARTNER_TINT = { get lipids() { return W(0xe3c77a, 0xb8902a); }, get transducer() { return W(0x7fd6d0, 0x2a9c95); } };
 const partnerContacts = { lipids: null, transducer: null };
 const partnerWanted = { lipids: false, transducer: false };
 const partnerSummary = { lipids: null, transducer: null };
+/* A transducer-contact residue that is also picked, or part of a chosen motif (R3x50 of DRY), was
+   named by both layers, two or three labels a few pixels apart. The pick names it; this layer
+   leaves it out, the way the ligand's contact labels do. */
+const partnerLabels = { lipids: null, transducer: null };
+function drawPartnerLabels(kind) {
+  dropRep("partner_" + kind + "_labels");
+  const d = partnerLabels[kind];
+  if (!d) return;
+  const claimed = claimedResidues();
+  const keys = [...new Set(d.keys)].filter(k => !claimed.has(k));
+  if (!keys.length) return;
+  // The same label parameters as the ligand's contact labels, on the same component.
+  addRep("partner_" + kind + "_labels", "label", { sele: "(" + keys.join(" or ") + ") and .CA",
+    labelType: "text", labelText: d.text, color: labelColour("white"), backgroundColor: "#111111",
+    backgroundOpacity: 0.68, showBackground: true, fixedSize: false, labelSize: 2.2, radius: 0.8,
+    zOffset: 2 });
+}
 export function partnerContactSummary(kind) { return partnerSummary[kind]; }
 function dropPartnerContacts(kind) {
   const stage = LC.getStage(), c = partnerContacts[kind];
   if (c && stage) { try { stage.removeComponent(c); } catch (e) {} }
-  partnerContacts[kind] = null; partnerSummary[kind] = null;
+  partnerContacts[kind] = null; partnerSummary[kind] = null; partnerLabels[kind] = null;
   dropRep("partner_" + kind + "_side"); dropRep("partner_" + kind + "_labels");
   if (kind === "transducer" && transducerOverlay) setTransducerShell(true);
 }
@@ -1665,18 +1983,16 @@ async function showPartnerContacts(kind, partners) {
   addSplitContactsTo(c, params, { weakHydrogenBond: true });
   // Receptor residues named by generic position where the numbering table has one.
   const generic = new Map(residueTable.map(r => [residueKey(r.c, r.n), r]));
-  const text = {};
+  const text = {}, keys = [];
   comp.structure.eachAtom(a => {
-    const r = recResidues.get(residueKey(a.chainname, a.resno));
+    const k = residueKey(a.chainname, a.resno), r = recResidues.get(k);
     if (!r) return;
-    const g = generic.get(residueKey(a.chainname, a.resno));
+    const g = generic.get(k);
     text[a.index] = g && g.p ? (g.a || oneLetter(r.name)) + genericShort(g.p) : r.name + r.n;
+    keys.push(k);
   }, new NGL.Selection("(" + recOnBase + ") and .CA"));
-  // The same label parameters as the ligand's contact labels, on the same component.
-  addRep("partner_" + kind + "_labels", "label", { sele: "(" + recOnBase + ") and .CA",
-    labelType: "text", labelText: text, color: labelColour("white"), backgroundColor: "#111111",
-    backgroundOpacity: 0.68, showBackground: true, fixedSize: false, labelSize: 2.2, radius: 0.8,
-    zOffset: 2 });
+  partnerLabels[kind] = { text, keys };
+  drawPartnerLabels(kind);
   partnerContacts[kind] = c;
   partnerSummary[kind] = { receptor: recResidues.size, partner: partnerResidues.size };
   // The contacts are what was asked for, so the camera goes to them - once, not on every redraw.
@@ -1766,7 +2082,8 @@ export function statusMessage() {
   const o = obs();
   if (meta.apo_status === "confirmed_apo") return t("apo_confirmed");
   if (o && o.coordinate_status === "annotated_not_observed") return t("ano_msg");
-  if (o && o.binding_site_class === "unresolved") return t("unresolved_site");
+  // A cofactor ion is never pooled, so "excluded from pooled summaries" tells the reader nothing.
+  if (o && o.binding_site_class === "unresolved" && o.ligand_role !== "cofactor") return t("unresolved_site");
   // Some observations are recorded from the annotation but carry no atom selection, so nothing
   // can be drawn or highlighted for them. Silence there reads as a broken viewer.
   if (o && ligandSelection(o) === "none") return t("no_ligand_selection");

@@ -13,6 +13,7 @@ import jsonschema
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipeline"))
+from common.expected import universe_count                # noqa: E402
 from common.generic_numbers import display_generic_number  # noqa: E402
 
 IN = ROOT / "data/intermediate"
@@ -290,7 +291,7 @@ def main() -> None:
         json.loads(SCHEMA.read_text(encoding="utf-8"))).iter_errors(payload))
     if errors:
         raise RuntimeError(errors[0].message)
-    if sum(panel["n_structures"] for panel in panels) < 1358:
+    if sum(panel["n_structures"] for panel in panels) < universe_count():
         raise RuntimeError("panel structure coverage is incomplete")
     OUTPUT.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True,
                                  separators=(",", ":")) + "\n", encoding="utf-8")

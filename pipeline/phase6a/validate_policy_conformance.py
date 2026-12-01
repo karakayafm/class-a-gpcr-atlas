@@ -12,6 +12,8 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "pipeline"))
+from common.expected import major_family_count, output_rows  # noqa: E402
 OV = ROOT / "data/release_overlays/rc6"
 P4 = ROOT / "data/intermediate/phase4"
 AGG = ROOT / "data/aggregates"
@@ -36,16 +38,21 @@ def main() -> int:
     univ = {u["review_item_id"]: u for u in rd(P4 / "canonical_review_universe.jsonl")}
     open_ids = [r["review_item_id"] for r in
                 csv.DictReader((ROOT / "curation/review_items.csv").open(encoding="utf-8"))]
+    # Items the project owner has decided (config/phase5/resolved_review_items.json) are no longer
+    # open: they neither block an observation nor count as awaiting review (owner, 2026-11-30).
+    RESOLVED = set(json.loads((ROOT / "config/phase5/resolved_review_items.json")
+                              .read_text(encoding="utf-8"))["review_item_ids"])
+    open_ids = [i for i in open_ids if i not in RESOLVED]
     units4 = rd(P4 / "aggregation_units.jsonl")
     prev4 = rd(AGG / "contact_prevalence.jsonl")
     policy = json.loads((ROOT / "governance/REVIEW_GATING_POLICY.json").read_text(encoding="utf-8"))
 
     # ---- A. completeness -------------------------------------------------------------------
     ids = [r["review_item_id"] for r in impact]
-    check("A", "all_737_canonical_records_accounted", len(set(ids)) == len(univ) == 737,
+    check("A", "all_canonical_records_accounted", set(ids) == set(univ),
           f"{len(set(ids))} distinct of {len(univ)}")
-    check("A", "all_189_open_items_accounted",
-          set(open_ids) <= set(ids) and len(open_ids) == 189, len(open_ids))
+    check("A", "all_open_items_accounted", set(open_ids) <= set(ids),
+          f"{len(set(open_ids) - set(ids))} of {len(open_ids)} open items have no effect row")
     dup = [k for k, v in Counter(ids).items() if v > 1]
     check("A", "no_duplicate_review_effects", not dup, f"{len(dup)} duplicated: {dup[:3]}")
     check("A", "every_effect_has_rule_and_reason",
@@ -90,9 +97,11 @@ def main() -> int:
                      if u["beta_status"] == "removed_zero_denominator"
                      and u["beta_eligible_observations_total"] != 0]
     check("B", "unit_removed_only_when_denominator_zero", not wrong_removal, wrong_removal[:3])
+    # With no open item (every item decided by the owner) both are zero, which is the same claim.
+    _gated = summ["units_removed"] + summ["units_modified"]
+    _coarse = summ["coarse_pdb_join_would_have_touched_units"]
     check("B", "forbidden_blanket_rule_not_applied",
-          summ["units_removed"] + summ["units_modified"] <
-          summ["coarse_pdb_join_would_have_touched_units"],
+          _gated < _coarse or _gated == _coarse == 0,
           f"gated {summ['units_removed'] + summ['units_modified']} vs coarse "
           f"{summ['coarse_pdb_join_would_have_touched_units']}")
 
@@ -114,7 +123,7 @@ def main() -> int:
           Counter(r["aggregation_effect"] for r in ano))
     apo = eff_of("apo_assignment")
     check("C", "apo_without_contact_row_already_excluded",
-          apo.get("already_excluded", 0) > 0 and
+          (apo.get("already_excluded", 0) > 0 or not apo) and
           "exclude_from_public_beta_pooled_analysis" not in apo, dict(apo))
     gm = eff_of("generic_mapping_unvalidated")
     check("C", "unvalidated_generic_mapping_already_excluded",
@@ -126,8 +135,14 @@ def main() -> int:
     check("C", "unresolved_receptor_identity_blocks_where_it_reaches_data",
           set(rm) <= {"exclude_from_public_beta_pooled_analysis", "no_effect"}, dict(rm))
     lc = eff_of("ligand_classification")
+    # An item can carry several issue types and keeps the strongest effect. "already_excluded"
+    # is right for a ligand-identity item only when another rule on the same item decided it
+    # (e.g. RG-01: its unresolved site class keeps it out of the pooled aggregate upstream).
+    lc_upstream = [i for i in open_ids if "ligand_classification" in univ[i]["issue_types"]
+                   and eff[i]["aggregation_effect"] == "already_excluded"]
     check("C", "unresolved_ligand_identity_blocks_where_it_reaches_data",
-          set(lc) <= {"exclude_from_public_beta_pooled_analysis", "no_effect"}, dict(lc))
+          set(lc) <= {"exclude_from_public_beta_pooled_analysis", "no_effect", "already_excluded"}
+          and all(set(eff[i]["rule_id"].split("+")) - {"RG-05"} for i in lc_upstream), dict(lc))
     td = eff_of("source_conflict:transducer_presence_disagreement")
     check("C", "non_impacting_transducer_disagreement_is_warning_or_no_effect",
           set(td) <= {"warning_only", "no_effect"}, dict(td))
@@ -161,8 +176,10 @@ def main() -> int:
     check("D", "every_blocked_slot_has_review_provenance",
           all(x["review_item_ids"] for x in slots if x["beta_eligibility"] == "review_blocked"))
     # the frozen Phase 4 table must be untouched
-    check("D", "phase4_prevalence_row_count_unchanged", len(prev4) == 182169, len(prev4))
-    check("D", "phase4_unit_count_unchanged", len(units4) == 727, len(units4))
+    check("D", "phase4_prevalence_row_count_unchanged",
+          len(prev4) == output_rows(4, "contact_prevalence.jsonl"), len(prev4))
+    check("D", "phase4_unit_count_unchanged",
+          len(units4) == output_rows(4, "aggregation_units.jsonl"), len(units4))
     # no silent row loss: every unit that keeps an eligible observation keeps its positions
     kept = {u["aggregation_unit_id"] for u in bunits if u["beta_eligible_observations_total"] > 0
             and u["generic_aggregation_eligible"]}
@@ -172,7 +189,7 @@ def main() -> int:
 
     # ---- E. validation disclosure ----------------------------------------------------------
     fams = {r["major_family_id"] for r in fvs["rows"]}
-    check("E", "all_11_major_families_represented", len(fams) == 11, len(fams))
+    check("E", "all_major_families_represented", len(fams) == major_family_count(), len(fams))
     ref = [r for r in fvs["rows"] if r["transfer_status"] == "reference_tested_within_scope"]
     check("E", "only_aminergic_marked_reference_tested",
           all(r["major_family_id"] == "001_001" for r in ref),
@@ -230,6 +247,7 @@ def main() -> int:
     failed = [r for r in R if r["status"] == "FAIL"]
     out = {"checks": len(R), "failed": len(failed),
            "status": "PASSED" if not failed else "FAILED", "results": R}
+    (ROOT / "reports/phase6a").mkdir(parents=True, exist_ok=True)
     (ROOT / "reports/phase6a/policy_conformance_results.json").write_text(
         json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     for r in failed:

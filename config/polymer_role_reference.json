@@ -45,7 +45,16 @@
       "P49407": "ARRB1, beta-arrestin 1 (human)",
       "P32121": "ARRB2, beta-arrestin 2 (human)",
       "P10523": "SAG, visual arrestin (bovine)",
-      "P20443": "Arrestin (bovine, rod)"
+      "P20443": "Arrestin (bovine, rod)",
+      "A0A1S3WMS4": "GNG2, Guanine nucleotide-binding protein subunit gamma (hedgehog)",
+      "A0A9X9ZA26": "GNG (no gene name), Guanine nucleotide-binding protein subunit gamma (rat)",
+      "P17870": "ARRB1, Beta-arrestin-1 (bovine)",
+      "P08168": "SAG, S-arrestin (bovine)",
+      "P30679": "GNA15, Guanine nucleotide-binding protein subunit alpha-15 (human)",
+      "P10824": "GNAI1, Guanine nucleotide-binding protein G(i) subunit alpha-1 (rat)",
+      "P21279": "GNAQ, Guanine nucleotide-binding protein G(q) subunit alpha (mouse)",
+      "P82471": "GNAQ, Guanine nucleotide-binding protein G(q) subunit alpha (rat)",
+      "P63095": "GNAS, Guanine nucleotide-binding protein G(s) subunit alpha isoforms short (rat)"
     },
     "fusion_partner": {
       "P0ABE7": "Soluble cytochrome b562 / BRIL (E. coli)",
@@ -76,7 +85,14 @@
         "gi1-gq",
         "gs-mini-gq",
         "g-protein subunit",
-        "g324"
+        "g324",
+        "gq protein alpha",
+        "engineered g13",
+        "gnas complex locus",
+        "mini gq",
+        "gaq",
+        "gq alpha",
+        "chimeric gi protein"
       ],
       "rationale": "Covers all G-protein subunits and engineered mini-G / chimeric constructs across species. Extended in Phase 2 after audit: entities are also described as 'G subunit alpha (q)' and 'G subunit q (Gi1-Gq chimeric)', which the original phrase did not match."
     },
@@ -193,6 +209,22 @@
       "date": "2026-09-30",
       "change": "Added the transducer description pattern 'g324'.",
       "trigger": "Transducer overlay audit: 7XWO chain F, an engineered Gq described only as 'G324', matched no pattern; other depositions of the same construct read 'Guanine nucleotide-binding protein Gq (G324)'.",
+      "principle": "Identity evidence only - the construct's name.",
+      "recorded_in": "pipeline/overlays/README.md"
+    },
+    {
+      "phase": 2,
+      "date": "2026-11-01",
+      "change": "Added the transducer accessions GPCRdb names in the November 2026 refresh (P17870, P08168, P30679, P10824, P21279, P82471, P63095, A0A1S3WMS4, A0A9X9ZA26) and the description pattern 'gq protein alpha'.",
+      "trigger": "GPCRdb refresh: 8YFS chain A (Gnaq, P21279) and 9UST chain A ('Gq protein alpha subunit', no UniProt mapping) were left unresolved.",
+      "principle": "Identity evidence only - accessions resolved at UniProt and the construct's name.",
+      "recorded_in": "the GPCRdb refresh commit of 2026-11-01"
+    },
+    {
+      "phase": 2,
+      "date": "2026-11-28",
+      "change": "Added the description patterns 'engineered g13', 'gnas complex locus', 'mini gq', 'gaq', 'gq alpha' and 'chimeric gi protein'.",
+      "trigger": "Owner review: the G alpha chains of 8ZME, 9JCL, 9UK2, 9VUS, 9VV6, 9X3Z and 9X40 carry these names and no transducer accession, so the transducer layer showed only G beta and G gamma. Across the RCSB records these patterns match those seven entities and nothing else.",
       "principle": "Identity evidence only - the construct's name.",
       "recorded_in": "pipeline/overlays/README.md"
     }

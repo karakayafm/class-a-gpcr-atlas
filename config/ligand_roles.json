@@ -150,9 +150,13 @@
       "exclusion_rule": "Overridden only by an explicit source record giving the ion a pharmacological role, which requires manual review.",
       "decision_logic": "Per OD-08 this is the default for Na+ including the conserved 2x50 sodium pocket, which is a motif cofactor rather than a ligand.",
       "permitted_transitions": [
-        "cofactor"
+        "cofactor",
+        "negative_allosteric_modulator",
+        "positive_allosteric_modulator",
+        "pharmacological_allosteric_ligand"
       ],
-      "phase_introduced": 2
+      "phase_introduced": 2,
+      "transition_note": "Widened 2026-11-01 when GPCRdb began annotating Na+ as a NAM (7 structures): the atlas follows a per-structure source annotation, as OD-08 allows, and each such override is queued for manual review (normalize.py, od08_ion_given_pharmacological_role)."
     },
     {
       "id": "membrane_lipid",
@@ -161,9 +165,13 @@
       "exclusion_rule": "A lipid annotated by a source as the ligand takes a pharmacological role instead; this is the normal case in the Lipid receptor family.",
       "decision_logic": "Default for cholesterol, monoolein and oleic acid. Their frequency contributes nothing to ligand selection.",
       "permitted_transitions": [
-        "pharmacological_orthosteric_ligand"
+        "pharmacological_orthosteric_ligand",
+        "positive_allosteric_modulator",
+        "negative_allosteric_modulator",
+        "pharmacological_allosteric_ligand"
       ],
-      "phase_introduced": 2
+      "phase_introduced": 2,
+      "transition_note": "Widened 2026-11-01 when GPCRdb began annotating cholesterol as a PAM or allosteric agonist (9 structures): a lipid the source names as a structure's ligand takes that role."
     },
     {
       "id": "detergent",

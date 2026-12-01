@@ -22,18 +22,16 @@ TH = [("4A", "4 Å"), ("4_5A", "4.5 Å"), ("5A", "5 Å")]
 WEIGHTS = ["unit_weighted_continuous", "unit_weighted_any_contact", "structure_weighted",
            "receptor_weighted", "ligand_weighted"]
 
-GATE_EN = ("Public-beta pooled summaries exclude observations or structure slots whose unresolved "
-           "review items can alter receptor identity, ligand identity, site classification, "
-           "coordinate context, or aggregation eligibility. Metadata-only review items remain "
-           "visible but do not automatically remove otherwise eligible data.")
-GATE_TR = ("Public-beta toplu özetleri; reseptör kimliğini, ligand kimliğini, bölge sınıfını, "
-           "koordinat bağlamını veya agregasyon uygunluğunu değiştirebilecek çözülmemiş inceleme "
-           "kayıtlarına sahip gözlem ya da yapı yuvalarını dışlar. Yalnız metadata ile ilgili "
-           "inceleme kayıtları görünür kalır, ancak başka bakımdan uygun veriyi otomatik olarak "
-           "dışlamaz.")
-ORIG_EN = "Original Phase 4 aggregate before public-beta review gating"
-ORIG_TR = "Public-beta inceleme filtresi uygulanmadan önceki özgün Phase 4 agregasyonu"
-
+# User-facing wording (owner review, 2026-11-30): no internal release names ("public beta",
+# "Phase 4", "review gate") on the page.
+GATE_EN = ("Pooled summaries leave out observations whose open review could change receptor identity, "
+           "ligand identity, binding-site class, coordinate context or grouping. Records with "
+           "metadata-only questions stay in the summaries and are shown with a warning.")
+GATE_TR = ("Havuzlanmış özetler, açık incelemesi reseptör kimliğini, ligand kimliğini, bağlanma bölgesi "
+           "sınıfını, koordinat bağlamını ya da gruplamayı değiştirebilecek gözlemleri dışarıda bırakır. "
+           "Yalnızca üst veriyle ilgili soruları olan kayıtlar özetlerde kalır ve bir uyarıyla gösterilir.")
+ORIG_EN = "Values before unresolved records are left out"
+ORIG_TR = "Çözülmemiş kayıtlar dışarıda bırakılmadan önceki değerler"
 
 def rd(p): return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()]
 
@@ -129,15 +127,15 @@ def main() -> int:
                 "positions": pos,
             }
         gate["coverage_warning_en"] = (
-            f"{gate['structure_slots_excluded']} structure slot(s) excluded and "
-            f"{gate['units_removed']} unit(s) removed by the review gate in this family."
+            f"In this family, {gate['structure_slots_excluded']} structure(s) and "
+            f"{gate['units_removed']} analysis unit(s) are left out of pooled summaries until resolved."
             if (gate["structure_slots_excluded"] or gate["units_removed"]) else
-            "No structure slot in this family is excluded by the review gate.")
+            "No structure in this family is left out of pooled summaries.")
         gate["coverage_warning_tr"] = (
-            f"Bu ailede inceleme kapısı {gate['structure_slots_excluded']} yapı yuvasını dışladı "
-            f"ve {gate['units_removed']} birimi kaldırdı."
+            f"Bu ailede {gate['structure_slots_excluded']} yapı ve {gate['units_removed']} analiz birimi "
+            f"çözülene kadar havuzlanmış özetlerin dışında tutuluyor."
             if (gate["structure_slots_excluded"] or gate["units_removed"]) else
-            "Bu ailede inceleme kapısı hiçbir yapı yuvasını dışlamamaktadır.")
+            "Bu ailede havuzlanmış özetlerin dışında tutulan yapı yok.")
         hashes[f"{s}/review_gate"] = w(WEB / "families" / s / "review_gate.json", gate)
 
         vrows = [r for r in fvs["rows"] if r["major_family_id"] == fid]

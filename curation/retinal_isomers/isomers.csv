@@ -1,0 +1,54 @@
+structure_ligand_id,pdb_id,ret_copy,dihedral_C7,dihedral_C9,dihedral_C11,dihedral_C13,measured_isomer,gpcrdb_aug_2026,gpcrdb_nov_2026
+9UPO:LE:np:RET::9UPO:RI:1:A,9UPO,A:500,-163.4,-167.2,-33.0,-174.3,Retinal (11-cis),,all-<i>trans</i>-retinal
+8Y01:LE:np:RET::8Y01:RI:1:R,8Y01,R:401,169.4,155.3,-174.7,165.2,Retinal (all-trans),,all-<i>trans</i>-retinal
+6OYA:LE:np:RET::6OYA:RI:5:R,6OYA,R:401,178.9,176.8,-179.3,179.1,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+9I3T:LE:np:RET::9I3T:RI:1:A,9I3T,A:1101,165.0,178.0,-5.1,-134.8,Retinal (11-cis),,all-<i>trans</i>-retinal
+9IBW:LE:np:RET::9IBW:RI:1:A,9IBW,A:1101,-179.2,178.0,-1.5,-166.6,Retinal (11-cis),,all-<i>trans</i>-retinal
+9EPR:LE:np:RET::9EPR:RI:4:R,9EPR,R:401,179.5,166.0,-173.5,175.8,Retinal (all-trans),Retinal (11-cis),all-<i>trans</i>-retinal
+9NYX:LE:np:RET::9NYX:RI:2:B,9NYX,B:801,-179.6,0.2,179.9,-155.6,Retinal (9-cis),,all-<i>trans</i>-retinal
+9UPN:LE:np:RET::9UPN:RI:1:A,9UPN,A:500,-159.6,-165.8,-8.2,-173.8,Retinal (11-cis),,all-<i>trans</i>-retinal
+9QP4:LE:np:RET::9QP4:RI:1:A,9QP4,A:1101,-179.0,-162.1,-10.5,-172.9,Retinal (11-cis),,all-<i>trans</i>-retinal
+9YDA:LE:np:RET::9YDA:RI:1:R,9YDA,R:401,178.0,176.3,177.2,179.3,Retinal (all-trans),,all-<i>trans</i>-retinal
+7MT8:LE:np:RET::7MT8:RI:2:R,7MT8,R:401,176.9,173.5,173.4,172.6,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+7MTB:LE:np:RET::7MTB:RI:4:R,7MTB,R:401,178.3,173.3,172.7,174.5,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+7MT9:LE:np:RET::7MT9:RI:2:R,7MT9,R:401,177.1,172.9,173.6,173.9,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+8IU2:LE:np:RET::8IU2:RI:1:R,8IU2,R:401,-171.3,158.8,170.7,-170.8,Retinal (all-trans),Retinal (11-cis),all-<i>trans</i>-retinal
+6CMO:LE:np:RET::6CMO:RI:1:R,6CMO,,,,,,,,all-<i>trans</i>-retinal
+8Y02:LE:np:RET::8Y02:RI:4:R,8Y02,R:401,172.3,170.0,172.1,175.8,Retinal (all-trans),,all-<i>trans</i>-retinal
+6QNO:LE:np:RET::6QNO:RI:6:R,6QNO,R:401,179.4,179.6,179.9,-179.9,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+6OY9:LE:np:RET::6OY9:RI:4:R,6OY9,R:401,-179.6,-179.9,179.7,-179.9,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+7MTA:LE:np:RET::7MTA:RI:4:R,7MTA,R:401,177.4,174.5,174.2,173.6,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+9YGZ:LE:np:RET::9YGZ:RI:1:R,9YGZ,R:401,176.5,174.2,176.2,178.8,Retinal (all-trans),,all-<i>trans</i>-retinal
+9UPM:LE:np:RET::9UPM:RI:1:A,9UPM,A:500,-170.7,-6.7,-171.3,-173.8,Retinal (9-cis),,all-<i>trans</i>-retinal
+1F88:LE:np:RET::1F88:RI:1:A,1F88,A:977,179.6,179.3,-0.7,179.4,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+8A6E:LE:np:RET::8A6E:RI:1:A,8A6E,A:801,-154.8,-138.3,-157.0,-178.0,Retinal (all-trans),Retinal (11-cis),all-<i>trans</i>-retinal
+3AYN:LE:np:RET::3AYN:RI:1:A,3AYN,A:1000,177.6,-2.7,176.9,179.9,Retinal (9-cis),Retinal (9-cis),all-<i>trans</i>-retinal
+2HPY:LE:np:RET::2HPY:RI:1:A,2HPY,A:1296,-177.9,-161.5,-157.7,-176.4,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+2J4Y:LE:np:RET::2J4Y:RI:1:A,2J4Y,A:1296,-175.6,-178.0,2.4,-179.6,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+2X72:LE:np:RET::2X72:RI:1:A,2X72,A:410,177.1,170.5,175.5,-176.8,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+5EN0:LE:np:RET::5EN0:RI:1:A,5EN0,A:401,173.1,170.2,166.6,177.7,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+3PQR:LE:np:RET::3PQR:RI:1:A,3PQR,A:401,179.3,178.9,178.1,179.1,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+3C9L:LE:np:RET::3C9L:RI:1:A,3C9L,A:1332,-180.0,179.4,-2.5,178.7,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+1HZX:LE:np:RET::1HZX:RI:1:A,1HZX,A:1296,169.2,176.4,7.9,-144.2,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+1L9H:LE:np:RET::1L9H:RI:1:A,1L9H,A:1296,-172.9,179.8,-0.0,172.1,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+2G87:LE:np:RET::2G87:RI:1:A,2G87,A:1296,-154.7,-154.2,-155.8,-167.7,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+1U19:LE:np:RET::1U19:RI:1:A,1U19,A:1296,-174.8,-176.0,-40.8,170.9,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+3PXO:LE:np:RET::3PXO:RI:1:A,3PXO,A:801,180.0,180.0,179.4,-179.9,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+6I9K:LE:np:RET::6I9K:RI:1:A,6I9K,A:401,-176.2,-46.7,179.8,178.8,Retinal (9-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+5DYS:LE:np:RET::5DYS:RI:1:A,5DYS,A:401,175.6,165.1,176.2,169.5,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+3C9M:LE:np:RET::3C9M:RI:1:A,3C9M,A:1332,-179.9,-179.4,1.0,-178.9,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+3AYM:LE:np:RET::3AYM:RI:1:A,3AYM,A:1000,-163.3,-162.8,-159.8,-176.0,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+2ZIY:LE:np:RET::2ZIY:RI:1:A,2ZIY,A:380,-179.8,-171.7,5.1,-177.6,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+6FUF:LE:np:RET::6FUF:RI:1:A,6FUF,A:401,178.6,168.4,177.6,160.8,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+1GZM:LE:np:RET::1GZM:RI:1:A,1GZM,A:1332,-179.1,179.1,-11.6,176.3,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+4WW3:LE:np:RET::4WW3:RI:1:A,4WW3,A:401,174.8,176.7,169.4,179.7,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+2Z73:LE:np:RET::2Z73:RI:1:A,2Z73,A:1000,176.2,176.6,-6.8,179.2,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+2PED:LE:np:RET::2PED:RI:1:A,2PED,A:1296,178.9,-12.3,166.9,171.5,Retinal (9-cis),Retinal (9-cis),all-<i>trans</i>-retinal
+3OAX:LE:np:RET::3OAX:RI:1:A,3OAX,A:1296,-165.8,176.9,-39.3,172.1,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+2I35:LE:np:RET::2I35:RI:1:A,2I35,A:1332,-179.4,-179.5,-0.9,179.7,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+8FCZ:LE:np:RET::8FCZ:RI:1:A,8FCZ,A:401,152.5,178.5,-8.5,-179.4,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+8A6D:LE:np:RET::8A6D:RI:1:A,8A6D,A:402,-163.9,-123.3,-163.2,-168.5,Retinal (all-trans),Retinal (11-cis),all-<i>trans</i>-retinal
+7ZBE:LE:np:RET::7ZBE:RI:1:A,7ZBE,A:402,177.7,178.0,-7.8,177.4,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal
+8A6C:LE:np:RET::8A6C:RI:1:A,8A6C,A:402,-158.8,-129.5,-165.7,-178.0,Retinal (all-trans),Retinal (11-cis),all-<i>trans</i>-retinal
+4A4M:LE:np:RET::4A4M:RI:1:A,4A4M,A:401,143.7,176.3,161.0,162.6,Retinal (all-trans),Retinal (all-trans),all-<i>trans</i>-retinal
+7ZBC:LE:np:RET::7ZBC:RI:1:A,7ZBC,A:402,178.2,177.5,-6.0,177.5,Retinal (11-cis),Retinal (11-cis),all-<i>trans</i>-retinal

@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/class-a-gpcr-atlas/schemas/phase5/atlas_signatures.schema.json",
+  "title": "Atlas receptor chain signatures",
+  "description": "Author number and residue at 1x50-7x50 for every atlas receptor chain, with its numbered residues, so an uploaded structure can be recognised as one the atlas has.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "positions",
+    "min_present",
+    "rule",
+    "columns",
+    "fingerprint_rule",
+    "chain_count",
+    "chains_without_signature",
+    "chains"
+  ],
+  "properties": {
+    "schema": {
+      "const": "atlas_signatures"
+    },
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "positions": {
+      "const": [
+        "1x50",
+        "2x50",
+        "3x50",
+        "4x50",
+        "5x50",
+        "6x50",
+        "7x50"
+      ]
+    },
+    "min_present": {
+      "const": 5
+    },
+    "rule": {
+      "type": "string",
+      "minLength": 40
+    },
+    "columns": {
+      "const": [
+        "signature",
+        "pdb_id",
+        "chain",
+        "receptor_entry_name",
+        "numbers",
+        "residues",
+        "observed_fingerprint"
+      ]
+    },
+    "chain_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "chains_without_signature": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "chains": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 7,
+        "maxItems": 7,
+        "prefixItems": [
+          {
+            "type": "string",
+            "pattern": "^([-0-9A-Za-z]+\\|){6}[-0-9A-Za-z]+$"
+          },
+          {
+            "type": "string",
+            "pattern": "^[0-9A-Z]{4}$"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "string",
+            "pattern": "^[A-Z]+$"
+          },
+          {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]+:[0-9a-f]{8}$"
+          }
+        ]
+      }
+    },
+    "fingerprint_rule": {
+      "type": "string",
+      "minLength": 40
+    }
+  }
+}

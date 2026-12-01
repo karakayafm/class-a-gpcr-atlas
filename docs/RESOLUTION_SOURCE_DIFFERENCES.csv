@@ -1,0 +1,8 @@
+pdb_id,receptor_entry_name,gpcrdb_resolution,rcsb_resolution_combined_shown,difference
+7YU3,lpar1_human,3.4,3.5,0.1
+7YU4,lpar1_human,3.3,3.7,0.4
+7YU5,lpar1_human,3.3,3.7,0.4
+7YU6,lpar1_human,3.5,3.9,0.4
+7YU7,lpar1_human,3.8,4.5,0.7
+7YU8,lpar1_human,4.5,5.6,1.1
+9VMP,oxgr1_human,2.5,2.6,0.1

@@ -26,6 +26,15 @@ def utc_now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
+def retrieved_at(path: Path) -> str:
+    """When a cached response was retrieved: the time its cache file was written.
+
+    A cache hit is not a retrieval, so stamping the run time on it would date the data wrongly.
+    """
+    return dt.datetime.fromtimestamp(Path(path).stat().st_mtime, dt.timezone.utc).isoformat(
+        timespec="seconds")
+
+
 class Fetcher:
     def __init__(self, cache_dir: Path, provider: str, timeout: float = 60.0,
                  retries: int = 3, delay: float = 0.0, refresh: bool = False):
@@ -48,7 +57,7 @@ class Fetcher:
             raw = cache.read_bytes()
             self.provenance.append({
                 "provider": self.provider, "endpoint": url, "query_parameters": params or {},
-                "retrieval_timestamp": utc_now(), "http_status": None,
+                "retrieval_timestamp": retrieved_at(cache), "http_status": None,
                 "response_content_type": "application/json", "response_sha256": bytes_sha256(raw),
                 "cache_path": str(cache), "cache_hit": True, "success": True,
                 "retry_count": 0, "error_message": None,

@@ -6,10 +6,13 @@ import collections
 import csv
 import hashlib
 import json
+import sys
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "pipeline"))
+from common.gpcrdb_vocab import component_codes  # noqa: E402
 ASSIGNMENTS = ROOT / "data/intermediate/enrichment/transducer_assignments.jsonl"
 UNIVERSE = ROOT / "data/normalized/class_a_structure_universe.json"
 CURATION = ROOT / "curation/pathway_evidence/pathway_evidence.csv"
@@ -54,6 +57,9 @@ def presence_rationale(panel: str, entry_names, entry_map) -> tuple[str, str]:
         return (f"yapıda {label} ileticisi var", f"the structure contains a {label} transducer")
     # Say "from the X family" rather than naming a subunit we chose not to display — writing
     # "Gαs" for a Gαolf chain would be wrong, and the fallback must not imply a wrong identity.
+    if panel == "other_g_protein":
+        # A heterotrimer whose G-alpha is not identified (only Gβγ named, or the alpha chain unnamed).
+        return ("yapıda bir G proteini var", "the structure contains a G protein")
     family = FAMILY_LABEL[panel]
     return (f"yapıda {family} ailesinden bir iletici var",
             f"the structure contains a transducer from the {family} family")
@@ -119,12 +125,7 @@ def validate_output(record: dict, schema: dict, context: str) -> None:
 
 
 def ligand_ids(structure: dict) -> set[str]:
-    return {
-        ligand["PDB"].upper()
-        for ligand in ((structure.get("gpcrdb_structure_record") or {})
-                       .get("raw_ligand_annotation") or [])
-        if ligand.get("PDB")
-    }
+    return component_codes(structure)
 
 
 def main() -> int:
@@ -145,8 +146,9 @@ def main() -> int:
             if panel == "transducer_free":
                 pathway = "no_transducer"
                 result = "structural_absence"
-                rationale_tr = "yapıda iletici yok - çökeltilmiş polimer envanterinde G proteini veya arrestin bulunmuyor"
-                rationale_en = "no transducer in the structure - the deposited polymer inventory contains no G protein or arrestin"
+                # The result label already says "no transducer in structure"; the rationale gives the why.
+                rationale_tr = "PDB kaydındaki zincirlerin hiçbiri G proteini ya da arrestin değil"
+                rationale_en = "none of the chains in the PDB entry is a G protein or an arrestin"
             else:
                 pathway = panel
                 result = "structural_presence"
@@ -185,8 +187,8 @@ def main() -> int:
 
     with CURATION.open(newline="", encoding="utf-8") as handle:
         curated_rows = list(csv.DictReader(handle))
-    if len(curated_rows) != 22:
-        raise RuntimeError(f"expected the 22 source curation rows, found {len(curated_rows)}")
+    if not curated_rows:
+        raise RuntimeError(f"no curation rows read from {CURATION}")
 
     unmatched = []
     b_matches = collections.Counter()

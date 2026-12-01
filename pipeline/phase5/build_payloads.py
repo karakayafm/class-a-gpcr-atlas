@@ -12,6 +12,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]; sys.path.insert(0,str(ROOT/"pipeline"))
 from common import curated_copies
+from phase5 import observation_curation
 from common.canonical import canonical_dumps, content_sha256   # noqa: E402
 IN,P3,P4=ROOT/"data/intermediate",ROOT/"data/intermediate/phase3",ROOT/"data/intermediate/phase4"
 ENRICH=ROOT/"data/freezes/enrichment-1.0.4"
@@ -21,17 +22,30 @@ POLYMER={"extracellular_polymer_interface","tethered_ligand_interface"}
 SUPERSEDED_PDB={"7XOX":"8IA7"}
 CURATED_APO_STRUCTURES={"7VUY","7VUZ","7VV3","8IW1","8IW9",
   "7BW0","8XOH","8XOI","8XOJ","5WB1","8K4P"}
-CURATED_APO_STRUCTURES.update({"7F1Q","7F1R","7F1T","8TLM","7T9M","7T9N","7XW7"})
+# 7F1Q, 7F1R and 7F1T were here until November 2026: their chemokine is fused to CCR5 and is shown
+# as a tethered segment, like 7XBX and 8U1U (owner decision D2, 2026-11-02).
+CURATED_APO_STRUCTURES.update({"7T9M","7T9N","7XW7"})
+# RCSB-only structures the owner confirmed hold no ligand (2026-11-30).
+CURATED_APO_STRUCTURES.update({"23CS","23CU","40BF","9UHU","9X74"})
+# 8TLM was here until 2026-11-21: its mAb1 Fab is shown as GPCRdb's antagonist
+# (observation_curation.CHAIN_LIGANDS).
 # 8G94 chains F/G are CD69 antigen molecules, not pharmacological S1P1 ligands.
 # Keep the receptor structure available, but do not expose the source's mistaken
 # polymer-ligand/agonist annotation in filters, summaries, or the viewer.
 CURATED_APO_STRUCTURES.add("8G94")
+# Owner review of 2026-11-28: no ligand in the deposited coordinates (6CMO, 9KHH: the annotated
+# retinal and norrin are not there; 9VPM, 9WEY: none annotated).
+CURATED_APO_STRUCTURES.update({"6CMO","9KHH","9VPM","9WEY"})
 CURATED_NON_LIGAND_STRUCTURES={"8G94"}
 # Site-class review of 2026-09-30 (curation/site_class_review, curation/lipid_review). In each of
 # these the only hetero group the source annotates as a ligand is not one: phosphatidylinositol
-# (A1D5Q) in 8XXU/8XXV/9IYB, and detergent in the retinal pocket of six opsin structures that GPCRdb
-# itself lists as apo. What they are is kept as a structure note (CURATED_STRUCTURE_NOTES).
-REVIEW_APO={"8XXU","8XXV","9IYB","4J4Q","4PXF","5TE3","5WKT","6NWE","4X1H"}
+# (A1D5Q) in 8XXU, and detergent in the retinal pocket of six opsin structures that GPCRdb itself
+# lists as apo. What they are is kept as a structure note (CURATED_STRUCTURE_NOTES).
+# 8XXV and 9IYB were in this list until November 2026. Their coordinates hold indomethacin (IMN)
+# and PGD2 (PG2) beside the phosphatidylinositol, so they are not apo. The 8XXV phosphatidylinositol,
+# which GPCRdb lists as a PAM, is counted as one (owner decision D3, 2026-11-02); 9IYB's is not
+# annotated by GPCRdb and stays a membrane lipid.
+REVIEW_APO={"8XXU","4J4Q","4PXF","5TE3","5WKT","6NWE","4X1H"}
 CURATED_APO_STRUCTURES.update(REVIEW_APO)
 CURATED_NON_LIGAND_STRUCTURES.update(REVIEW_APO)
 _BOG="Octyl beta-D-glucopyranoside (BOG), a detergent"
@@ -42,34 +56,60 @@ def _opsin_note(comp_en, comp_tr, contacts):
             "tr":f"GPCRdb bu yapıyı apo olarak listeler. {comp_tr}, retinal (ortosterik) cebinde durur ve "
                  f"{contacts} pozisyonlarına temas eder. Bilgi olarak kaydedilmiştir; ligand sayılmaz."}
 CURATED_STRUCTURE_NOTES={
-  "8DCS":{"en":"Cyanopindolol was recorded as an antagonist. 8DCS is cyanopindolol-bound turkey beta1 in complex "
+  "8VVE":{"en":"The nor-binaltorphimine here is an inverse agonist bound to a receptor that is coupled to Gi. The primary publication reports exactly this: certain kappa-opioid inverse agonists act through receptor-G protein complexes, with an inactive-like orthosteric pocket (Nat Chem Biol 2025, doi:10.1038/s41589-024-01812-0). The label is the source's; review rule A flags it because the structure carries a transducer.",
+          "tr":"Buradaki nor-binaltorfimin, Gi'ye bağlı bir reseptöre bağlanmış ters agonisttir. Birincil yayın tam olarak bunu bildirir: bazı kappa-opioid ters agonistleri, ortosterik cebi inaktif benzeri kalan reseptör-G proteini kompleksleri üzerinden etki eder (Nat Chem Biol 2025, doi:10.1038/s41589-024-01812-0). Etiket kaynağındır; yapı bir iletici taşıdığı için inceleme kuralı A onu işaretler."},
+  "8VVF":{"en":"The JDTic here is an inverse agonist bound to a receptor that is coupled to Gi. The primary publication reports exactly this: certain kappa-opioid inverse agonists act through receptor-G protein complexes, with an inactive-like orthosteric pocket (Nat Chem Biol 2025, doi:10.1038/s41589-024-01812-0). The label is the source's; review rule A flags it because the structure carries a transducer.",
+          "tr":"Buradaki JDTic, Gi'ye bağlı bir reseptöre bağlanmış ters agonisttir. Birincil yayın tam olarak bunu bildirir: bazı kappa-opioid ters agonistleri, ortosterik cebi inaktif benzeri kalan reseptör-G proteini kompleksleri üzerinden etki eder (Nat Chem Biol 2025, doi:10.1038/s41589-024-01812-0). Etiket kaynağındır; yapı bir iletici taşıdığı için inceleme kuralı A onu işaretler."},
+  "8VVG":{"en":"The GB18 here is an inverse agonist bound to a receptor that is coupled to Gi. The primary publication reports exactly this: certain kappa-opioid inverse agonists act through receptor-G protein complexes, with an inactive-like orthosteric pocket (Nat Chem Biol 2025, doi:10.1038/s41589-024-01812-0). The label is the source's; review rule A flags it because the structure carries a transducer.",
+          "tr":"Buradaki GB18, Gi'ye bağlı bir reseptöre bağlanmış ters agonisttir. Birincil yayın tam olarak bunu bildirir: bazı kappa-opioid ters agonistleri, ortosterik cebi inaktif benzeri kalan reseptör-G proteini kompleksleri üzerinden etki eder (Nat Chem Biol 2025, doi:10.1038/s41589-024-01812-0). Etiket kaynağındır; yapı bir iletici taşıdığı için inceleme kuralı A onu işaretler."},
+  "9D61":{"en":"The JDTic here is an inverse agonist bound to a receptor that is coupled to Gi. The primary publication reports exactly this: certain kappa-opioid inverse agonists act through receptor-G protein complexes, with an inactive-like orthosteric pocket (Nat Chem Biol 2025, doi:10.1038/s41589-024-01812-0). The label is the source's; review rule A flags it because the structure carries a transducer.",
+          "tr":"Buradaki JDTic, Gi'ye bağlı bir reseptöre bağlanmış ters agonisttir. Birincil yayın tam olarak bunu bildirir: bazı kappa-opioid ters agonistleri, ortosterik cebi inaktif benzeri kalan reseptör-G proteini kompleksleri üzerinden etki eder (Nat Chem Biol 2025, doi:10.1038/s41589-024-01812-0). Etiket kaynağındır; yapı bir iletici taşıdığı için inceleme kuralı A onu işaretler."},
+  "9PPW":{"en":"The naltrindole here is an antagonist bound to a receptor coupled to Gi. The primary publication reports antagonist-engaged DOR-Gi complexes (Sci Adv 2026, doi:10.1126/sciadv.aeb6737). The label is the source's; review rule A flags it because the structure carries a transducer.",
+          "tr":"Buradaki naltrindol, Gi'ye bağlı bir reseptöre bağlanmış antagonisttir. Birincil yayın antagonist bağlı DOR-Gi komplekslerini bildirir (Sci Adv 2026, doi:10.1126/sciadv.aeb6737). Etiket kaynağındır; yapı bir iletici taşıdığı için inceleme kuralı A onu işaretler."},
+  "9PPX":{"en":"The naltrexone here is an antagonist bound to a receptor coupled to Gi. The primary publication reports antagonist-engaged DOR-Gi complexes (Sci Adv 2026, doi:10.1126/sciadv.aeb6737). The label is the source's; review rule A flags it because the structure carries a transducer.",
+          "tr":"Buradaki naltrekson, Gi'ye bağlı bir reseptöre bağlanmış antagonisttir. Birincil yayın antagonist bağlı DOR-Gi komplekslerini bildirir (Sci Adv 2026, doi:10.1126/sciadv.aeb6737). Etiket kaynağındır; yapı bir iletici taşıdığı için inceleme kuralı A onu işaretler."},
+  "9V81":{"en":"HEP-50768 is an inverse agonist of MRGPRX4 (Nat Chem Biol 2026, doi:10.1038/s41589-026-02195-0), here in a structure that also carries Gq. The label is the source's; review rule A flags it because the structure carries a transducer.",
+          "tr":"HEP-50768, MRGPRX4'ün ters agonistidir (Nat Chem Biol 2026, doi:10.1038/s41589-026-02195-0); burada Gq da taşıyan bir yapıdadır. Etiket kaynağındır; yapı bir iletici taşıdığı için inceleme kuralı A onu işaretler."},
+  "8U4P":{"en":"GPCRdb labels plerixafor (AMD3100) a partial agonist in this Gi-coupled structure; the primary publication calls it an antagonist (Nat Struct Mol Biol 2024, doi:10.1038/s41594-024-01397-1), and the atlas records it as an antagonist in 8ZPN. GPCRdb's label is kept; weak partial agonism of AMD3100 has been reported in some assays.",
+          "tr":"GPCRdb, Gi'ye bağlı bu yapıda plerixafor'u (AMD3100) kısmi agonist olarak etiketler; birincil yayın onu antagonist olarak tanımlar (Nat Struct Mol Biol 2024, doi:10.1038/s41594-024-01397-1) ve atlas 8ZPN'de antagonist olarak kaydeder. GPCRdb etiketi korunur; AMD3100'ün bazı deneylerde zayıf kısmi agonist etkisi bildirilmiştir."},
+  "9JFU":{"en":"GPR4 senses extracellular protons, so a small molecule is allosteric with respect to its activating signal. NE52-QQ57 binds what its authors call a unique allosteric site (Cell Res 2025, doi:10.1038/s41422-025-01092-w), in the upper 7TM pocket between TMs 1, 2, 3 and 7; it is recorded as an allosteric antagonist in the canonical 7TM pocket. The structural state is computed from the geometry and can read active where the authors describe an inactive receptor.",
+          "tr":"GPR4 hücre dışı protonları algılar; bu yüzden bir küçük molekül, reseptörü aktive eden sinyale göre allosteriktir. NE52-QQ57, yazarlarının benzersiz bir allosterik bölge dediği yere (Cell Res 2025, doi:10.1038/s41422-025-01092-w), TM1, TM2, TM3 ve TM7 arasındaki üst 7TM cebine bağlanır; kanonik 7TM cebinde allosterik antagonist olarak kaydedilir. Yapısal durum geometriden hesaplanır ve yazarların inaktif dediği bir reseptörde aktif görünebilir."},
+  "9LMP":{"en":"GPR4 senses extracellular protons, so a small molecule is allosteric with respect to its activating signal. NE52-QQ57 binds what its authors call a unique allosteric site (Cell Res 2025, doi:10.1038/s41422-025-01092-w), in the upper 7TM pocket between TMs 1, 2, 3 and 7; it is recorded as an allosteric antagonist in the canonical 7TM pocket. The structural state is computed from the geometry and can read active where the authors describe an inactive receptor.",
+          "tr":"GPR4 hücre dışı protonları algılar; bu yüzden bir küçük molekül, reseptörü aktive eden sinyale göre allosteriktir. NE52-QQ57, yazarlarının benzersiz bir allosterik bölge dediği yere (Cell Res 2025, doi:10.1038/s41422-025-01092-w), TM1, TM2, TM3 ve TM7 arasındaki üst 7TM cebine bağlanır; kanonik 7TM cebinde allosterik antagonist olarak kaydedilir. Yapısal durum geometriden hesaplanır ve yazarların inaktif dediği bir reseptörde aktif görünebilir."},
+  "9UAM":{"en":"The single LTC4 copy in this model contacts the intracellular half of TM3 and TM5 and ICL2 (3x44-3x56, 5x53-5x60) from outside the helical bundle, so it is recorded at a lipid-facing site. The entry has no primary publication yet.",
+          "tr":"Bu modeldeki tek LTC4 kopyası, sarmal demetin dışından TM3 ve TM5'in hücre içi yarısına ve ICL2'ye (3x44-3x56, 5x53-5x60) temas eder; bu yüzden lipit yüzü bölgesinde kaydedilir. Girdinin henüz birincil yayını yoktur."},
+  "9UAN":{"en":"The single LTD4 copy in this model contacts the intracellular half of TM3 and TM5 and ICL2 (3x48-3x56, 5x56-5x60) from outside the helical bundle, so it is recorded at a lipid-facing site. The entry has no primary publication yet.",
+          "tr":"Bu modeldeki tek LTD4 kopyası, sarmal demetin dışından TM3 ve TM5'in hücre içi yarısına ve ICL2'ye (3x48-3x56, 5x56-5x60) temas eder; bu yüzden lipit yüzü bölgesinde kaydedilir. Girdinin henüz birincil yayını yoktur."},
+  "9V0X":{"en":"KUT is the lipidation chain (octadecanedioyl-gamma-Glu-OEG-OEG) of the peptide agonist GUB08248, which is recorded as its own observation at the extracellular interface. KUT is kept as modelled but is not pooled as a separate small-molecule ligand.",
+          "tr":"KUT, peptit agonist GUB08248'in lipitleme zinciridir (oktadekandioil-gama-Glu-OEG-OEG); peptidin kendisi hücre dışı arayüzde ayrı bir gözlem olarak kaydedilmiştir. KUT modellendiği gibi tutulur ama ayrı bir küçük molekül ligand olarak havuzlanmaz."},
+  "9D3E":{"en":"The oxomorpholine antagonist here is allosteric with respect to CCL20, which binds a shallow site formed by the extracellular loops and N-terminus. It sits in the extracellular half of the 7TM bundle, between TMs 3, 4, 5, 6 and ECL2, the pocket small molecules occupy in other class A receptors, so it is recorded as an allosteric antagonist in the canonical 7TM pocket (Wasilko et al., Nat Commun 2024).",
+          "tr":"Buradaki oksomorfolin antagonist, hücre dışı döngüler ve N-ucunun oluşturduğu sığ bir bölgeye bağlanan CCL20'ye göre allosteriktir. 7TM demetinin hücre dışı yarısında, TM3, TM4, TM5, TM6 ve ECL2 arasında, diğer Class A reseptörlerde küçük moleküllerin oturduğu cepte bulunur; bu yüzden kanonik 7TM cebinde allosterik antagonist olarak kaydedilir (Wasilko ve ark., Nat Commun 2024)."},
+  "9D3G":{"en":"The oxomorpholine antagonist here is allosteric with respect to CCL20, which binds a shallow site formed by the extracellular loops and N-terminus. It sits in the extracellular half of the 7TM bundle, between TMs 3, 4, 5, 6 and ECL2, the pocket small molecules occupy in other class A receptors, so it is recorded as an allosteric antagonist in the canonical 7TM pocket (Wasilko et al., Nat Commun 2024).",
+          "tr":"Buradaki oksomorfolin antagonist, hücre dışı döngüler ve N-ucunun oluşturduğu sığ bir bölgeye bağlanan CCL20'ye göre allosteriktir. 7TM demetinin hücre dışı yarısında, TM3, TM4, TM5, TM6 ve ECL2 arasında, diğer Class A reseptörlerde küçük moleküllerin oturduğu cepte bulunur; bu yüzden kanonik 7TM cebinde allosterik antagonist olarak kaydedilir (Wasilko ve ark., Nat Commun 2024)."},
+  "8DCS":{"en":"GPCRdb's August 2026 record gave cyanopindolol as an antagonist; the atlas corrected it to partial agonist, and GPCRdb's November 2026 record gives the same label. 8DCS is cyanopindolol-bound turkey beta1 in complex "
                "with Gs, in its active state; the entry and GPCRdb describe cyanopindolol here as a partial agonist, "
                "and it is counted as one.",
-          "tr":"Siyanopindolol antagonist olarak kayıtlıydı. 8DCS, siyanopindolol bağlı hindi beta1 reseptörünün Gs "
+          "tr":"GPCRdb'nin Ağustos 2026 kaydı siyanopindolol'ü antagonist olarak veriyordu; atlas bunu kısmi agonist olarak düzeltti ve GPCRdb'nin Kasım 2026 kaydı da aynı etiketi verir. 8DCS, siyanopindolol bağlı hindi beta1 reseptörünün Gs "
                "ile aktif kompleksidir; girdi ve GPCRdb siyanopindolol'ü burada kısmi agonist olarak tanımlar ve "
                "burada da öyle sayılır."},
-  "7C61":{"en":"Ergotamine was recorded as an antagonist. GPCRdb lists it as an agonist in 7C61, as the atlas does "
+  "7C61":{"en":"GPCRdb's August 2026 record gave ergotamine as an antagonist; the atlas corrected it to agonist, and GPCRdb's November 2026 record gives the same label. GPCRdb lists it as an agonist in 7C61, as the atlas does "
                "for the same compound at the same receptor in 4IAR.",
-          "tr":"Ergotamin antagonist olarak kayıtlıydı. GPCRdb 7C61'de onu agonist olarak listeler; atlas da aynı "
+          "tr":"GPCRdb'nin Ağustos 2026 kaydı ergotamini antagonist olarak veriyordu; atlas bunu agonist olarak düzeltti ve GPCRdb'nin Kasım 2026 kaydı da aynı etiketi verir. GPCRdb 7C61'de onu agonist olarak listeler; atlas da aynı "
                "bileşiği aynı reseptörde 4IAR'da agonist sayar."},
-  "9IJD":{"en":"Carazolol was recorded as an inverse agonist. 9IJD is the carazolol-activated human beta3 "
+  "9IJD":{"en":"GPCRdb's August 2026 record gave carazolol as an inverse agonist; the atlas corrected it to agonist, and GPCRdb's November 2026 record gives the same label. 9IJD is the carazolol-activated human beta3 "
                "receptor in its active, Gs-coupled state; the primary publication and GPCRdb describe carazolol "
                "as an agonist at beta3, and it is counted as one here.",
-          "tr":"Carazolol ters agonist olarak kayıtlıydı. 9IJD, carazolol ile aktive edilmiş insan beta3 "
+          "tr":"GPCRdb'nin Ağustos 2026 kaydı carazolol'ü ters agonist olarak veriyordu; atlas bunu agonist olarak düzeltti ve GPCRdb'nin Kasım 2026 kaydı da aynı etiketi verir. 9IJD, carazolol ile aktive edilmiş insan beta3 "
                "reseptörünün Gs'ye bağlı aktif yapısıdır; birincil yayın ve GPCRdb carazolol'ü beta3'te agonist "
                "olarak tanımlar ve burada da öyle sayılır."},
   "8XXU":{"en":"Apo. The only hetero group modelled, A1D5Q, is phosphatidylinositol, a membrane lipid; it is "
                "not counted as a ligand and is shown with the lipids.",
           "tr":"Apo. Modellenmiş tek hetero grup olan A1D5Q bir membran lipidi olan fosfatidilinositoldür; "
                "ligand sayılmaz ve lipidlerle birlikte gösterilir."},
-  "8XXV":{"en":"Apo. The only hetero group modelled, A1D5Q, is phosphatidylinositol, a membrane lipid; it is "
-               "not counted as a ligand and is shown with the lipids.",
-          "tr":"Apo. Modellenmiş tek hetero grup olan A1D5Q bir membran lipidi olan fosfatidilinositoldür; "
-               "ligand sayılmaz ve lipidlerle birlikte gösterilir."},
-  "9IYB":{"en":"The source annotates PGD2, which is not modelled in the deposited coordinates. The only hetero "
-               "group, A1D5Q, is phosphatidylinositol, a membrane lipid, and is not counted as a ligand.",
-          "tr":"Kaynak PGD2'yi anote eder, ancak PGD2 kayıtlı koordinatlarda modellenmemiştir. Tek hetero grup "
-               "olan A1D5Q bir membran lipidi olan fosfatidilinositoldür ve ligand sayılmaz."},
+  "9IYB":{"en":"PGD2 (PG2) is modelled in the deposited coordinates and is the ligand counted here. The "
+               "phosphatidylinositol (A1D5Q) also modelled is a membrane lipid and is not counted as a ligand.",
+          "tr":"PGD2 (PG2) kayıtlı koordinatlarda modellenmiştir ve burada sayılan liganddır. Ayrıca modellenmiş "
+               "fosfatidilinositol (A1D5Q) bir membran lipididir ve ligand sayılmaz."},
   "4J4Q":_opsin_note(_BOG,_BOG_TR,"T3x33, Y6x51, M5x43, F5x47, K7x42, A3x32 and ECL2"),
   "4PXF":_opsin_note(_BOG,_BOG_TR,"E3x37, Y6x51, W6x48, A6x55, G3x36, M5x43, T3x33"),
   "5TE3":_opsin_note(_BOG,_BOG_TR,"A3x32, W6x48, Y6x51, T3x33, G3x36, M5x43, F5x47 and ECL2"),
@@ -82,7 +122,7 @@ CURATED_STRUCTURE_NOTES={
                "modulator); only LY2119620 is modelled in the deposited coordinates.",
           "tr":"Kaynak iperoksonu (ortosterik agonist) ve LY2119620'yi (pozitif allosterik modülatör) anote "
                "eder; kayıtlı koordinatlarda yalnızca LY2119620 modellenmiştir."},
-  "8TF5":{"en":"Oleic acid was recorded as an inverse agonist. The entry is the \"pseudoapo form\" of GPR6: the "
+  "8TF5":{"en":"GPCRdb's August 2026 record gave oleic acid as an inverse agonist; the atlas corrected it to agonist, and GPCRdb's November 2026 record gives the same label. The entry is the \"pseudoapo form\" of GPR6: the "
                "authors add no ligand, and the primary publication reports a strong density in the orthosteric "
                "pocket \"corresponding to a lipid-like endogenous ligand\", modelled as oleic acid. GPCRdb gives "
                "Agonist, and the atlas records the same situation at GPR3 (8U8F, palmitic acid) as Agonist. The "
@@ -90,7 +130,7 @@ CURATED_STRUCTURE_NOTES={
                "several sites in this entry and is not a characterised GPR6 agonist - so it should not be read as a "
                "pharmacological ligand in the ligand-chemistry and affinity panels; a separate role for lipids of "
                "uncertain identity and origin is pending for this entry and 8U8F.",
-          "tr":"Oleik asit ters agonist olarak kayıtlıydı. Girdi, GPR6'nın \"pseudoapo\" formudur: yazarlar yapıya "
+          "tr":"GPCRdb'nin Ağustos 2026 kaydı oleik asidi ters agonist olarak veriyordu; atlas bunu agonist olarak düzeltti ve GPCRdb'nin Kasım 2026 kaydı da aynı etiketi verir. Girdi, GPR6'nın \"pseudoapo\" formudur: yazarlar yapıya "
                "ligand eklememiştir ve birincil yayın ortosterik cepte \"lipit benzeri endojen bir liganda karşılık "
                "gelen\" güçlü bir yoğunluk bildirir; bu yoğunluk oleik asit olarak modellenmiştir. GPCRdb Agonist "
                "der; atlas da aynı durumu GPR3'te (8U8F, palmitik asit) Agonist olarak kaydeder. Etiket Agonist "
@@ -98,24 +138,91 @@ CURATED_STRUCTURE_NOTES={
                "ve GPR6 üzerinde karakterize edilmiş bir agonist değildir - bu nedenle ligand kimyası ve afinite "
                "panellerinde farmakolojik ligand gibi okunmamalıdır; kimliği ve kaynağı belirsiz lipitler için ayrı bir rol "
                "değeri bu girdi ve 8U8F için birlikte beklemededir."},
-  "6H7O":{"en":"Cyanopindolol was recorded as an agonist. GPCRdb gives Agonist (partial) here, as it does for the "
+  "6H7O":{"en":"GPCRdb's August 2026 record gave cyanopindolol as an agonist; the atlas refined it to partial agonist, and GPCRdb's November 2026 record gives the same label. GPCRdb gives Agonist (partial) here, as it does for the "
                "same compound at the same receptor in 8DCS; the label is refined to Agonist (partial). Both entries "
                "stay in the agonist group, so no group changes.",
-          "tr":"Siyanopindolol agonist olarak kayıtlıydı. GPCRdb burada Agonist (kısmi) der; aynı bileşik aynı "
+          "tr":"GPCRdb'nin Ağustos 2026 kaydı siyanopindolol'ü agonist olarak veriyordu; atlas bunu kısmi agonist olarak inceltti ve GPCRdb'nin Kasım 2026 kaydı da aynı etiketi verir. GPCRdb burada Agonist (kısmi) der; aynı bileşik aynı "
                "reseptörde 8DCS'te de öyledir. Etiket Agonist (kısmi) olarak inceltildi. Her iki girdi de agonist "
                "grubunda kaldığı için gruplar değişmez."},
-  "7PP1":{"en":"Selatogrel was recorded as an antagonist. The entry is titled \"in complex with the inverse agonist "
+  "7PP1":{"en":"GPCRdb's August 2026 record gave selatogrel as an antagonist; the atlas corrected it to inverse agonist, and GPCRdb's November 2026 record gives the same label. The entry is titled \"in complex with the inverse agonist "
                "selatogrel\", the primary publication says selatogrel stabilises the inactive, basal state of the "
                "receptor, and GPCRdb gives Inverse agonist; the label is corrected. Both labels are blockers, so the "
                "combined group is unchanged. The structural state recorded here is computed from the geometry and "
                "reads active, while the authors describe an inactive basal state; the computed value is kept and the "
                "difference noted.",
-          "tr":"Selatogrel antagonist olarak kayıtlıydı. Girdinin başlığı \"ters agonist selatogrel ile kompleks\" "
+          "tr":"GPCRdb'nin Ağustos 2026 kaydı selatogreli antagonist olarak veriyordu; atlas bunu ters agonist olarak düzeltti ve GPCRdb'nin Kasım 2026 kaydı da aynı etiketi verir. Girdinin başlığı \"ters agonist selatogrel ile kompleks\" "
                "der, birincil yayın selatogrelin reseptörün inaktif bazal durumunu stabilize ettiğini söyler ve "
                "GPCRdb Ters agonist verir; etiket düzeltildi. İki etiket de blokerdir, bu yüzden birleşik grup "
                "değişmez. Buradaki yapısal durum geometriden hesaplanır ve aktif okunur; yazarlar ise inaktif bazal "
                "durumdan söz eder. Hesaplanan değer korunmuş, fark not edilmiştir."},
 }
+# Audit of 2026-11-02 (owner decisions D1-D3). D1: structures whose title names a ligand that is
+# not modelled; apo status is coordinate-based, and the note says what the title and the source say.
+def _not_modelled(lig_en, lig_tr, src_en, src_tr):
+    return {"en":f"Apo by coordinates: the title names {lig_en}, which is not modelled in the deposited "
+                 f"coordinates. {src_en}",
+            "tr":f"Koordinata göre apo: başlık {lig_tr} adını verir, ancak bu ligand kayıtlı koordinatlarda "
+                 f"modellenmemiştir. {src_tr}"}
+_SRC_APO=("The source lists the structure as apo.","Kaynak yapıyı apo olarak listeler.")
+_SRC_NONE=("The source lists no ligand for it.","Kaynak bu yapı için ligand listelemez.")
+def _src_lig(name, fn_en, fn_tr):
+    return (f"The source lists {name} as {fn_en}; it is shown as annotated, not observed.",
+            f"Kaynak {name} adını {fn_tr} olarak listeler; anote edilmiş ama gözlenmemiş olarak gösterilir.")
+def _tether(chem, lo, hi):
+    return {"en":f"{chem} is fused to the receptor N-terminus in one polymer chain; its residues {lo} to {hi} "
+                 "are shown as a tethered segment, as in 7XBX and 8U1U.",
+            "tr":f"{chem}, reseptörün N-ucuna tek bir polimer zincirinde kaynaştırılmıştır; {lo}-{hi} kalıntıları "
+                 "7XBX ve 8U1U'daki gibi bağlı (tethered) segment olarak gösterilir."}
+CURATED_STRUCTURE_NOTES.update({
+  "7BW0":_not_modelled("the synthetic agonist 23H","sentetik agonist 23H",*_src_lig("23H","an agonist","agonist")),
+  "7VUY":_not_modelled("PAMP-12","PAMP-12",*_src_lig("CHEMBL5665416","an agonist","agonist")),
+  "7VUZ":_not_modelled("PAMP-12","PAMP-12",*_src_lig("CHEMBL5665416","an agonist","agonist")),
+  "7VV3":_not_modelled("linear cortistatin-14","doğrusal kortistatin-14",*_SRC_APO),
+  "8IW1":_not_modelled("PEA (2-phenylethylamine)","PEA (2-feniletilamin)",*_SRC_NONE),
+  "8IW9":_not_modelled("cadaverine (CAD)","kadaverin (CAD)",*_src_lig("cadaverine","an agonist","agonist")),
+  "8XOH":_not_modelled("E2 (estradiol)","E2 (estradiol)",*_SRC_APO),
+  "8XOI":_not_modelled("fulvestrant","fulvestrant",*_SRC_APO),
+  "8XOJ":_not_modelled("G-1","G-1",*_SRC_APO),
+  "7F1Q":_tether("CCL3 (MIP-1α)",1,69),
+  "7F1R":_tether("CCL5 (RANTES)",1,68),
+  "7F1T":_tether("CCL3 (MIP-1α)",-95,-27),
+  "8G94":{"en":"CD69 (chains F and G) is the membrane protein that binds and regulates S1P1 in this complex. "
+               "The source lists it as an allosteric agonist; it is not counted as a pharmacological ligand.",
+          "tr":"CD69 (F ve G zincirleri) bu komplekste S1P1'e bağlanan ve onu düzenleyen membran proteinidir. "
+               "Kaynak onu allosterik agonist olarak listeler; farmakolojik ligand sayılmaz."},
+  "6MEO":{"en":"The source also lists CD4 as an antagonist. CD4 is the HIV-1 receptor that gp160 binds in this "
+               "complex, not a ligand of CCR5, and it is not counted.",
+          "tr":"Kaynak CD4'ü de antagonist olarak listeler. CD4, bu komplekste gp160'ın bağlandığı HIV-1 "
+               "reseptörüdür; CCR5'in ligandı değildir ve sayılmaz."},
+  "6MET":{"en":"The source also lists CD4. CD4 is the HIV-1 receptor that gp160 binds in this complex, not a "
+               "ligand of CCR5, and it is not counted.",
+          "tr":"Kaynak CD4'ü de listeler. CD4, bu komplekste gp160'ın bağlandığı HIV-1 reseptörüdür; CCR5'in "
+               "ligandı değildir ve sayılmaz."},
+  "8QJ2":{"en":"GPCRdb's August 2026 record labelled this structure apo; its November 2026 record lists pN162 "
+               "as an agonist, and that label is shown.",
+          "tr":"GPCRdb'nin Ağustos 2026 kaydı bu yapıyı apo olarak etiketliyordu; Kasım 2026 kaydı pN162'yi "
+               "agonist olarak listeler ve gösterilen etiket budur."},
+  "8TH3":{"en":"GPCRdb listed the AT118-H nanobody as an antagonist in August 2026 and lists no ligand for this "
+               "entry in November 2026. The deposited nanobody is shown; its function is not specified.",
+          "tr":"GPCRdb, AT118-H nanokorunu Ağustos 2026'da antagonist olarak listeliyordu; Kasım 2026'da bu girdi "
+               "için ligand listelemez. Kayıtlı nanokor gösterilir; işlevi belirtilmez."},
+  "7UTZ":{"en":"GPCRdb lists the lipid Z41 as DPPC, a positive allosteric modulator; the deposited component is "
+               "1,2-dipalmitoylglycerol, not a phosphatidylcholine. Its role follows the source.",
+          "tr":"GPCRdb Z41 lipidini pozitif allosterik modülatör DPPC olarak listeler; kayıtlı bileşen bir "
+               "fosfatidilkolin değil, 1,2-dipalmitoilgliseroldür. Rolü kaynağı izler."},
+  "8XXV":{"en":"Indomethacin (IMN) is modelled in the orthosteric pocket. The phosphatidylinositol beside it "
+               "(A1D5Q) is listed by the source as a positive allosteric modulator and is counted as one, "
+               "following the source; the lipid review of 2026-09-30 had treated it as a membrane lipid.",
+          "tr":"İndometazin (IMN) ortosterik cepte modellenmiştir. Yanındaki fosfatidilinositol (A1D5Q) kaynakta "
+               "pozitif allosterik modülatör olarak listelenir ve kaynağa uyularak öyle sayılır; 2026-09-30 lipit "
+               "incelemesi onu membran lipidi saymıştı."},
+})
+for _p in ("8U4Q","8U4R","8U4S","8U4T"):
+    CURATED_STRUCTURE_NOTES[_p]={
+      "en":"GPCRdb's August 2026 record gave REGN7663 as an agonist; its November 2026 record gives inverse "
+           "agonist, and that label is shown.",
+      "tr":"GPCRdb'nin Ağustos 2026 kaydı REGN7663'ü agonist olarak veriyordu; Kasım 2026 kaydı ters agonist "
+           "verir ve gösterilen etiket budur."}
 # AT2 compounds 1 and 2 (5UNF/5UNG/5UNH). The source's Antagonist label is kept - it is not contradicted -
 # but the authors give no functional label, so the reason rule A flags these is recorded as a note.
 _AT2_NOTE={"en":"The authors describe this compound only as a ligand, with no functional label. The receptor is "
@@ -130,17 +237,49 @@ _AT2_NOTE={"en":"The authors describe this compound only as a ligand, with no fu
                 "bloker etiketi taşıyan aktif bir yapı olarak işaretlendiğini kaydeder."}
 for _at2 in ("5UNF","5UNG","5UNH"):
     CURATED_STRUCTURE_NOTES[_at2]=_AT2_NOTE
+# 8WRZ: GPCRdb lists V2Rpp as an agonist. It is in the coordinates (chain V), bound to beta-arrestin 1
+# and not to the receptor, so it has no receptor contacts to show (owner review, 2026-11-21).
+CURATED_STRUCTURE_NOTES["8WRZ"]={
+  "en":"V2Rpp, the phosphorylated C-terminal tail of the vasopressin V2 receptor (chain V), is modelled bound "
+       "to beta-arrestin 1, not to this receptor. The source lists it as an agonist; it has no receptor "
+       "contacts, so it is not drawn as a ligand.",
+  "tr":"Vazopresin V2 reseptörünün fosforlanmış C-ucu kuyruğu V2Rpp (V zinciri) bu reseptöre değil, "
+       "beta-arrestin 1'e bağlı modellenmiştir. Kaynak onu agonist olarak listeler; reseptörle teması "
+       "olmadığı için ligand olarak çizilmez.",
+  # Shown as a plain note, not a curation note (owner, 2026-11-21).
+  "label":"note"}
 # Role and binding mode per ligand entity, where the source's orthosteric label does not describe
 # the site the ligand is in. CURATED_STRUCTURE_LIGANDS cannot do this: it applies to every
 # observation of a structure, and 5TZY carries two ligands with different roles.
 _ALLO="pharmacological_allosteric_ligand"; _BITOPIC="pharmacological_bitopic_ligand"
 CURATED_LIGAND_ROLES={
+  # The AT118-L nanobody of 8TH4, shown like the AT118-H nanobody of 8TH3; GPCRdb gives Antagonist
+  # (owner decision D3, 2026-11-02).
+  "8TH4:LE:poly:unmatched:1":("pharmacological_allosteric_ligand","Antagonist"),
   "8HNN:LE:np:43I":(_ALLO,None), "5O9H:LE:np:9P2":(_ALLO,None), "9K1C:LE:np:HXA":(_ALLO,None),
   "8TB7:LE:np:ZOB":(_ALLO,None), "8IKG:LE:np:Q2B":(_ALLO,None), "8IKH:LE:np:Q2L":(_ALLO,None),
   "8W8R:LE:np:U7D":(_ALLO,None), "8W8S:LE:np:U7D":(_ALLO,None),
   "5TZY:LE:np:MK6":(_BITOPIC,None), "8EJC:LE:np:2YB":(_BITOPIC,None), "8EJK:LE:np:2YB":(_BITOPIC,None),
   # GPCRdb gives LY2119620 as PAM; the agonist label came from the unmodelled iperoxo.
   "6U1N:LE:np:2CU":("positive_allosteric_modulator","PAM"),
+  # CCR6 OXM2 and its analogue: allosteric with respect to CCL20, which binds a shallow ECL and
+  # N-terminal site; they sit in the 7TM small-molecule pocket (Wasilko et al., Nat Commun 2024,
+  # doi:10.1038/s41467-024-52045-7). GPCRdb gives Allosteric antagonist since November 2026.
+  # The site class stays canonical_7tm_pocket (CURATED_SITE_CLASSES): it records where they bind.
+  # Antagonists the site-class screen places below the bundle, at the G-protein site (reviewed
+  # 2026-11-01): 24-29 A from the pocket centre with no family-core contact, as 8TB7.
+  "11TK:LE:np:A1DAN":(_ALLO,None), "11TL:LE:np:A1DAM":(_ALLO,None), "9YFU:LE:np:A1CWB":(_ALLO,None),
+  # Ca2+ in the melanocortin receptors: the cofactor of peptide binding, which GPCRdb labels Cofactor,
+  # PAM or Agonist from one structure to the next (OD-08 review, 2026-11-01).
+  "7AUE:LE:np:CA":("cofactor","Cofactor"),  "7F53:LE:np:CA":("cofactor","Cofactor"),  "7F4D:LE:np:CA":("cofactor","Cofactor"),
+  "7F4F:LE:np:CA":("cofactor","Cofactor"),  "7F4H:LE:np:CA":("cofactor","Cofactor"),  "7F4I:LE:np:CA":("cofactor","Cofactor"),
+  "8GY7:LE:np:CA":("cofactor","Cofactor"),  "8INR:LE:np:CA":("cofactor","Cofactor"),  "8IOC:LE:np:CA":("cofactor","Cofactor"),
+  "8KIG:LE:np:CA":("cofactor","Cofactor"),  "8W8X:LE:np:CA":("cofactor","Cofactor"),
+  # GPR4 senses protons; NE52-QQ57 binds a site its authors call allosteric (Cell Res 2025,
+  # doi:10.1038/s41422-025-01092-w), in the upper 7TM pocket (TM1, TM2, TM3, TM7). Reviewed 2026-11-01.
+  "9JFU:LE:np:A1L1E":(_ALLO,"Allosteric antagonist"), "9LMP:LE:np:A1L1E":(_ALLO,"Allosteric antagonist"),
+  "9D3E:LE:np:A1A1W":(_ALLO,"Allosteric antagonist"),
+  "9D3G:LE:np:A1A2A":(_ALLO,"Allosteric antagonist"),
   # 9IJD is carazolol-activated beta3 in its active, Gs-coupled state; the primary publication
   # (ChemPlusChem 2024, doi:10.1002/cplu.202400288) and GPCRdb give carazolol as an agonist there.
   # See curation/ligand_label_review.
@@ -161,14 +300,24 @@ CURATED_LIGAND_ROLES={
   # selatogrel stabilises the inactive, basal state. GPCRdb also gives Inverse agonist.
   "7PP1:LE:np:7Y5":("pharmacological_orthosteric_ligand","Inverse agonist"),
 }
+# Retinal isomers measured from the coordinates; GPCRdb has named every RET all-trans since
+# November 2026. A curated name still takes precedence.
+_RET=ROOT/"config/retinal_isomers.json"
+MEASURED_LIGAND_NAMES={k:v["name"] for k,v in
+    (json.loads(_RET.read_text(encoding="utf-8"))["ligands"].items() if _RET.exists() else [])}
+# GPCRdb names the GPR52 agonist with its citation, "derivative 17 [Nakahata et al., 2018]"; the
+# atlas shows the compound name only (owner review, 2026-11-29).
+MEASURED_LIGAND_NAMES.update({lid:"derivative 17" for lid in ("6LI0:LE:np:EN6","8HMP:LE:np:EN6",
+                                                              "9IJR:LE:np:EN6")})
 CURATED_OBSERVED_LIGANDS={"9D3E:LE:np:A1A1W","9D3E:LE:np:EBX",
   "9D3G:LE:np:A1A2A","9D3G:LE:np:EBX",
-  "6MET:LE:poly:ambiguous:0","7FIG:LE:poly:ambiguous:0","7FIG:LE:poly:ambiguous:1",
+  "6MET:LE:poly:ambiguous:1","7FIG:LE:poly:ambiguous:0","7FIG:LE:poly:ambiguous:1",
   "7FIH:LE:poly:ambiguous:0","7FIH:LE:poly:ambiguous:1",
   "7FII:LE:poly:ambiguous:0","7FII:LE:poly:ambiguous:1",
   "7T9I:LE:poly:ambiguous:0","7T9I:LE:poly:ambiguous:1",
   "7XW5:LE:poly:ambiguous:0","7XW5:LE:poly:ambiguous:1",
-  "8I2G:LE:poly:ambiguous:0","8I2G:LE:poly:ambiguous:1","7UTZ:LE:np:Z41"}
+  "8I2G:LE:poly:ambiguous:0","8I2G:LE:poly:ambiguous:1","7UTZ:LE:np:Z41",
+  "8TH4:LE:poly:unmatched:1"}
 CURATED_STRUCTURE_LIGANDS={
   "7XBX":{"ligand_name":"CX3CL1-like N-terminal fusion segment",
            "ligand_role":"tethered_ligand","entity_form":"tethered_ligand",
@@ -178,22 +327,30 @@ CURATED_STRUCTURE_LIGANDS={
            "ligand_role":"tethered_ligand","entity_form":"tethered_ligand",
            "biological_type":"peptide","binding_mode":"Not specified",
            "binding_site_class":"tethered_ligand_interface"},
+  "7F1Q":{"ligand_name":"CCL3 (MIP-1α)–CCR5 N-terminal fusion segment",
+           "ligand_role":"tethered_ligand","entity_form":"tethered_ligand",
+           "biological_type":"peptide","binding_mode":"Not specified",
+           "binding_site_class":"tethered_ligand_interface"},
+  "7F1R":{"ligand_name":"CCL5 (RANTES)–CCR5 N-terminal fusion segment",
+           "ligand_role":"tethered_ligand","entity_form":"tethered_ligand",
+           "biological_type":"peptide","binding_mode":"Not specified",
+           "binding_site_class":"tethered_ligand_interface"},
+  "7F1T":{"ligand_name":"CCL3 (MIP-1α)–CCR5 N-terminal fusion segment",
+           "ligand_role":"tethered_ligand","entity_form":"tethered_ligand",
+           "biological_type":"peptide","binding_mode":"Not specified",
+           "binding_site_class":"tethered_ligand_interface"},
   "8K2X":{"ligand_name":"C-X-C motif chemokine 10","ligand_role":"endogenous_polymer_ligand",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface"},
   "6MEO":{"ligand_name":"Envelope glycoprotein gp160","ligand_role":"endogenous_polymer_ligand",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface"},
   "8U4Q":{"ligand_name":"REGN7663 Fab","ligand_role":"pharmacological_allosteric_ligand",
-           "entity_form":"polymer_chain","binding_mode":"Not specified",
-           "binding_site_class":"extracellular_polymer_interface"},
+           "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface"},
   "8U4R":{"ligand_name":"REGN7663 Fab","ligand_role":"pharmacological_allosteric_ligand",
-           "entity_form":"polymer_chain","binding_mode":"Not specified",
-           "binding_site_class":"extracellular_polymer_interface"},
+           "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface"},
   "8U4S":{"ligand_name":"REGN7663 Fab","ligand_role":"pharmacological_allosteric_ligand",
-           "entity_form":"polymer_chain","binding_mode":"Not specified",
-           "binding_site_class":"extracellular_polymer_interface"},
+           "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface"},
   "8U4T":{"ligand_name":"REGN7663 Fab","ligand_role":"pharmacological_allosteric_ligand",
-           "entity_form":"polymer_chain","binding_mode":"Not specified",
-           "binding_site_class":"extracellular_polymer_interface"},
+           "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface"},
   "5WB2":{"ligand_name":"CX3CL1","ligand_role":"endogenous_polymer_ligand",
            "entity_form":"polymer_chain","binding_site_class":"extracellular_polymer_interface"},
   "8K4O":{"ligand_name":"Growth-regulated alpha protein","ligand_role":"endogenous_polymer_ligand",
@@ -252,11 +409,114 @@ CURATED_STRUCTURE_LIGANDS={
            "binding_site_class":"canonical_7tm_pocket"},
 }
 CURATED_SITE_CLASSES={
+  "8TH4:LE:poly:unmatched:1":"extracellular_allosteric_pocket",
+  # RCSB-only structures, owner review 2026-11-30: the 9Q0F allosteric modulator sits on the
+  # lipid-facing surface (TRV023 in the orthosteric pocket keeps the peptide class); in 9U7L the
+  # agonist 9GF is in the orthosteric pocket and A1EOL at the extracellular entrance.
+  "9Q0F:LE:np:A1CNF":"lipid_facing_site",
+  "9U7L:LE:np:9GF":"canonical_7tm_pocket", "9U7L:LE:np:A1EOL":"extracellular_allosteric_pocket",
+  # Owner review, 2026-11-30: the azomorphines in the orthosteric pocket; the D1 UNC compounds at the
+  # upper TM1/TM2/TM7 vestibule; AB13-46A bitopic; BI-6229 (CID16020046) orthosteric. 21LT calcium
+  # stays unresolved, as in the other MC4R structures.
+  "9YH3:LE:np:A1BK1":"canonical_7tm_pocket", "9YH4:LE:np:A1BK1":"canonical_7tm_pocket",
+  "9WG0:LE:np:A1EWL":"extracellular_allosteric_pocket", "9WG6:LE:np:A1EWF":"extracellular_allosteric_pocket",
+  "31BG:LE:np:A1J83":"bitopic_or_multi_region_site", "9TC9:LE:np:A1JU1":"canonical_7tm_pocket",
+  # The other RCSB-only small molecules, placed by their contacts against ligands of known site in the
+  # same receptor (Jaccard 0.74-1.00) and confirmed by the owner, 2026-11-30; 10JB PSB-16671 and the
+  # D1 BMS-A1 copies (TM1/TM7/H8) on the lipid-facing surface by the owner's review.
+  "10JA:LE:np:A1C5N":"canonical_7tm_pocket",
+  "10JB:LE:np:A1C5N":"canonical_7tm_pocket",
+  "10JB:LE:np:A1C5O":"lipid_facing_site",
+  "21TY:LE:np:A1LYD":"canonical_7tm_pocket",
+  "22TA:LE:np:A1EEO":"canonical_7tm_pocket",
+  "22WP:LE:np:91Q":"canonical_7tm_pocket",
+  "22WR:LE:np:A1EXY":"canonical_7tm_pocket",
+  "22WT:LE:np:A1EXY":"canonical_7tm_pocket",
+  "23CV:LE:np:3T5":"canonical_7tm_pocket",
+  "23CW:LE:np:3T5":"canonical_7tm_pocket",
+  "23CX:LE:np:A1E43":"canonical_7tm_pocket",
+  "23CY:LE:np:A1E43":"canonical_7tm_pocket",
+  "32FD:LE:np:7RU":"canonical_7tm_pocket",
+  "9PT4:LE:np:A1CKT":"canonical_7tm_pocket",
+  "9Q3L:LE:np:A1CNS":"lipid_facing_site",
+  "9Q3L:LE:np:P0G":"canonical_7tm_pocket",
+  "9RX1:LE:np:P32":"canonical_7tm_pocket",
+  "9T7P:LE:np:A1JUA":"canonical_7tm_pocket",
+  "9T7Q:LE:np:A1JUB":"canonical_7tm_pocket",
+  "9T88:LE:np:A1JUH":"canonical_7tm_pocket",
+  "9T8C:LE:np:7RU":"canonical_7tm_pocket",
+  "9T8D:LE:np:A1JUJ":"canonical_7tm_pocket",
+  "9U5E:LE:np:A1EN9":"canonical_7tm_pocket",
+  "9U5F:LE:np:A1EN9":"canonical_7tm_pocket",
+  "9UHX:LE:np:ZMA":"canonical_7tm_pocket",
+  "9UI3:LE:np:ADN":"canonical_7tm_pocket",
+  "9UIM:LE:np:7DY":"canonical_7tm_pocket",
+  "9UIP:LE:np:GBQ":"canonical_7tm_pocket",
+  "9UPY:LE:np:A1L9K":"canonical_7tm_pocket",
+  "9URL:LE:np:A1EP3":"canonical_7tm_pocket",
+  "9V6T:LE:np:A1L93":"canonical_7tm_pocket",
+  "9VZ2:LE:np:A1EUB":"canonical_7tm_pocket",
+  "9VZ3:LE:np:A1EUA":"canonical_7tm_pocket",
+  "9W40:LE:np:A1EUU":"canonical_7tm_pocket",
+  "9W41:LE:np:A1EUU":"canonical_7tm_pocket",
+  "9WEU:LE:np:A1EV3":"lipid_facing_site",
+  "9WEU:LE:np:G4C":"intracellular_allosteric_pocket",
+  "9WEU:LE:np:SK0":"canonical_7tm_pocket",
+  "9WG0:LE:np:A1EV3":"lipid_facing_site",
+  "9WG0:LE:np:G4C":"intracellular_allosteric_pocket",
+  "9WG0:LE:np:SK0":"canonical_7tm_pocket",
+  "9WG6:LE:np:A1EV3":"lipid_facing_site",
+  "9WG6:LE:np:G4C":"intracellular_allosteric_pocket",
+  "9WG6:LE:np:LDP":"canonical_7tm_pocket",
+  "9WND:LE:np:91Q":"canonical_7tm_pocket",
+  "9WNF:LE:np:A1EXY":"canonical_7tm_pocket",
+  "9WNG:LE:np:A1EXY":"canonical_7tm_pocket",
+  "9WPQ:LE:np:7LD":"canonical_7tm_pocket",
+  "9WPX:LE:np:A1EYI":"canonical_7tm_pocket",
+  "9WQ5:LE:np:A1EYD":"canonical_7tm_pocket",
+  "9WQ6:LE:np:A1EYE":"canonical_7tm_pocket",
+  "9WQA:LE:np:A1EYE":"canonical_7tm_pocket",
+  "9WQB:LE:np:A1EYD":"canonical_7tm_pocket",
+  "9WZO:LE:np:A1L11":"canonical_7tm_pocket",
+  "9XFI:LE:np:A1EZZ":"canonical_7tm_pocket",
+  "9XFJ:LE:np:A1EZZ":"canonical_7tm_pocket",
+  "9YH5:LE:np:A1CWS":"canonical_7tm_pocket",
+  "9ZXC:LE:np:LSN":"canonical_7tm_pocket",
+  "9ZXD:LE:np:A1C42":"canonical_7tm_pocket",
+  # Site-class screen, reviewed against the primary publications 2026-11-01: TG6-129 binds EP4
+  # superficially (EMBO J 2025, doi:10.1038/s44318-025-00611-0); the single LTC4/LTD4 copy of the
+  # unpublished CysLT2 models sits outside the bundle at TM3, TM5 and ICL2; KUT is the lipidation
+  # chain of the 9V0X peptide agonist, which is its own observation, so it is not pooled alone.
+  "9JQY:LE:np:A1EC5":"extended_orthosteric_pocket",
+  # Melanocortin Ca2+ GPCRdb labelled Agonist: a cofactor, unresolved like the other nine (OD-08 review).
+  "8KIG:LE:np:CA":"unresolved",
+  "8INR:LE:np:CA":"unresolved",
+  "9JFU:LE:np:A1L1E":"canonical_7tm_pocket",
+  "9LMP:LE:np:A1L1E":"canonical_7tm_pocket",
+  "9UAM:LE:np:LTX":"lipid_facing_site",
+  "9UAN:LE:np:LTD":"lipid_facing_site",
+  "9V0X:LE:np:KUT":"unresolved",
+  # CCR4 and GPR61 antagonists below the bundle (site-class screen, reviewed 2026-11-01).
+  "11TK:LE:np:A1DAN":"intracellular_allosteric_pocket",
+  "11TL:LE:np:A1DAM":"intracellular_allosteric_pocket",
+  "9YFU:LE:np:A1CWB":"intracellular_allosteric_pocket",
+  # The same ligand at the same receptor as an entry curated below; carried to the structures the
+  # November 2026 refresh added (curation gaps reviewed 2026-11-01).
+  "8ZYT:LE:np:SRW":"intracellular_allosteric_pocket",
+  "8ZYU:LE:np:SRW":"intracellular_allosteric_pocket",
+  "8ZYY:LE:np:SRW":"intracellular_allosteric_pocket",
+  "9GL2:LE:np:T7M":"lipid_facing_site",
+  "8J6P:LE:np:IX8":"lipid_facing_site",
+  "8J6Q:LE:np:IX8":"lipid_facing_site",
   "5LWE:LE:np:79K":"intracellular_allosteric_pocket",
   "5T1A:LE:np:VT5":"intracellular_allosteric_pocket",
   "6LFL:LE:np:EBX":"intracellular_allosteric_pocket",
   "9D3E:LE:np:EBX":"intracellular_allosteric_pocket",
   "9D3G:LE:np:EBX":"intracellular_allosteric_pocket",
+  # The CCR6 OXM ligands bind in the 7TM pocket (TM3, TM4, TM5, TM6, ECL2), as the viewer override
+  # places them; their pharmacology is allosteric (CURATED_LIGAND_ROLES). Reviewed 2026-11-01.
+  "9D3E:LE:np:A1A1W":"canonical_7tm_pocket",
+  "9D3G:LE:np:A1A2A":"canonical_7tm_pocket",
   "6QZH:LE:np:JLW":"intracellular_allosteric_pocket",
   "7FIH:LE:np:55Z":"extracellular_allosteric_pocket",
   "7XW5:LE:np:HOI":"extracellular_allosteric_pocket",
@@ -304,17 +564,51 @@ CURATED_SITE_CLASSES={
   "7WV9:LE:np:7IC":"lipid_facing_site",
   "8J20:LE:np:9T4":"intracellular_allosteric_pocket",
   # Site-class review of 2026-09-30 (curation/site_class_review/site_class_candidates.csv).
-  "8HNN:LE:np:43I":"other_site",            # below the pocket, TM3-TM5-TM6
   "5O9H:LE:np:9P2":"lipid_facing_site",     # as 6C1Q
   "9K1C:LE:np:HXA":"lipid_facing_site",
   "8TB7:LE:np:ZOB":"intracellular_allosteric_pocket",
   "8IKG:LE:np:Q2B":"lipid_facing_site", "8IKH:LE:np:Q2L":"lipid_facing_site",
-  "8W8R:LE:np:U7D":"other_site", "8W8S:LE:np:U7D":"other_site",   # side pocket outside the bundle
+  # 8W8R/8W8S AA-14 were other_site here until 2026-11-29; observation_curation.CHAIN_LIGANDS has them.
+  "6LI0:LE:np:EN6":"extracellular_allosteric_pocket", "8HMP:LE:np:EN6":"extracellular_allosteric_pocket",  # GPR52 side pocket (Lin et al., Nature 2020)
   "6U1N:LE:np:2CU":"extracellular_allosteric_pocket",             # as 4MQT, 6OIK, 7T94, 7T96, 7V68
   "5TZY:LE:np:MK6":"bitopic_or_multi_region_site",                # as 5TZR
   "8EJC:LE:np:2YB":"bitopic_or_multi_region_site", "8EJK:LE:np:2YB":"bitopic_or_multi_region_site",  # as 4PHU
   "8HQM:LE:np:140":"extended_orthosteric_pocket", "8HVI:LE:np:NFI":"extended_orthosteric_pocket",
+  # Owner review of the open site-class items, 2026-11-29, against the deposited coordinates. The
+  # 5-HT1A PtdIns4P lies on the inner leaflet, its phosphates reaching the G-protein interface; the
+  # opioid, CB1, S1P3, GPR3, FFAR2 and beta2 modulators sit on the lipid face of TM2-TM3-TM4 (8Y72 and
+  # 9BUY were intracellular_allosteric_pocket, 8HNN other_site, until this review); xanomeline's second
+  # copy is in the extracellular vestibule; the CCR5 antagonists are in the classical pocket, allosteric
+  # only to the chemokine (as 9D3E); GLPG1205 and GLPG0974 reach down into the orthosteric pocket.
+  "7E2X:LE:np:CLR":"lipid_facing_site", "7E2X:LE:np:J40":"lipid_facing_site", "7E2Y:LE:np:J40":"lipid_facing_site",
+  "7E2Z:LE:np:J40":"lipid_facing_site", "9DYD:LE:np:J40":"lipid_facing_site", "9DYE:LE:np:J40":"lipid_facing_site",
+  "9DYF:LE:np:J40":"lipid_facing_site", "9KVG:LE:np:J40":"lipid_facing_site", "9KVH:LE:np:J40":"lipid_facing_site",
+  "9KVI:LE:np:J40":"lipid_facing_site", "9MD1:LE:np:J40":"lipid_facing_site", "7XBW:LE:np:CLR":"lipid_facing_site",
+  "7XBX:LE:np:CLR":"lipid_facing_site", "7NA8:LE:np:CLR":"lipid_facing_site", "8SMV:LE:np:CLR":"lipid_facing_site",
+  "6TPK:LE:np:CLR":"lipid_facing_site", "9GG5:LE:np:CLR":"lipid_facing_site", "9K1D:LE:np:CLR":"lipid_facing_site",
+  "9JCO:LE:np:A1L35":"lipid_facing_site", "9JCP:LE:np:A1L35":"lipid_facing_site", "9JCQ:LE:np:A1L35":"lipid_facing_site",
+  "9UYN:LE:np:PAM":"lipid_facing_site", "6UP7:LE:np:PIO":"lipid_facing_site", "10TL:LE:np:A1D6B":"lipid_facing_site",
+  "9PU5:LE:np:A1D6B":"lipid_facing_site", "9XC6:LE:np:A1D6B":"lipid_facing_site", "8Y71:LE:np:A1D6B":"lipid_facing_site",
+  "9XDQ:LE:np:A1D6B":"lipid_facing_site", "9XF4:LE:np:A1D6B":"lipid_facing_site", "9XDR:LE:np:A1D6B":"lipid_facing_site",
+  "8Y73:LE:np:A1D6C":"lipid_facing_site", "9L60:LE:np:A1D6C":"lipid_facing_site", "9W0H:LE:np:A1EUH":"lipid_facing_site",
+  "9W0L:LE:np:A1EUD":"lipid_facing_site", "9M8P:LE:np:A1EM2":"lipid_facing_site", "9M8V:LE:np:A1EM2":"lipid_facing_site",
+  "9CM3:LE:np:A1AZC":"lipid_facing_site", "9NS9:LE:np:A1AZC":"lipid_facing_site", "9CM7:LE:np:A1AZB":"lipid_facing_site",
+  "8YYX:LE:np:A1D7P":"lipid_facing_site", "9L84:LE:np:DR7":"lipid_facing_site", "9L8L:LE:np:DR7":"lipid_facing_site",
+  "9L80:LE:np:DR7":"lipid_facing_site", "8Y6W:LE:np:A1LYC":"lipid_facing_site", "9CLW:LE:np:A1LYC":"lipid_facing_site",
+  "3OAX:LE:np:ID3":"lipid_facing_site", "8Y72:LE:np:VV9":"lipid_facing_site", "9BUY:LE:np:KBY":"lipid_facing_site",
+  "8HNN:LE:np:43I":"lipid_facing_site",
+  "8FX5:LE:np:XNO:pam":"extracellular_allosteric_pocket",
+  "9WIJ:LE:np:A1L93":"canonical_7tm_pocket", "8Y6Y:LE:np:A1LYD":"canonical_7tm_pocket",
+  "6AKX:LE:np:A4R":"canonical_7tm_pocket", "6AKY:LE:np:A4X":"canonical_7tm_pocket",
 }
+# Deposited chains and residues the pipeline did not attach (observation_curation.CHAIN_LIGANDS):
+# their role, function, site class and name, and that they are observed. One table; the bundles
+# read the same one.
+for _lid,_e in observation_curation.CHAIN_LIGANDS.items():
+    if _e.get("role"): CURATED_LIGAND_ROLES[_lid]=(_e["role"],_e["mode"])
+    if _e.get("site"): CURATED_SITE_CLASSES[_lid]=_e["site"]
+    CURATED_OBSERVED_LIGANDS.add(_lid)
+CHAIN_LIGAND_NAMES={lid:e["name"] for lid,e in observation_curation.CHAIN_LIGANDS.items() if e.get("name")}
 
 def panel_slug(panel:str)->str:
     """URL-safe directory name for a transducer panel ("Gi/o" -> "gi-o")."""
@@ -335,9 +629,9 @@ def f(x,n=6): return None if x is None else round(x,n)
 # manifest does not list, so a manifest written without them leaves Find motif, Contact map and
 # search broken. Any that are already on disk are listed here, which keeps a standalone re-run of
 # this script from dropping them; register_side_files.py re-registers them with fresh hashes after
-# the generators have run.
-SIDE_FILES=["receptor_search.json","pocket_search.json","generic_numbering.json",
-            "supersessions.json","binding_affinity.json"]
+# the generators have run. One list, held by register_side_files.py, so the two cannot disagree (the
+# receptor-reference index was added to one of them first, and a standalone re-run dropped it).
+from phase5.register_side_files import SIDE_FILES   # noqa: E402
 def side_files(global_dir):
     out={}
     for name in SIDE_FILES:
@@ -347,6 +641,47 @@ def side_files(global_dir):
         out[name]={"url":"global/"+name,"bytes":len(raw),
                    "sha256":hashlib.sha256(raw).hexdigest()}
     return out
+
+from enrichment.build_pocket_detail import band as _pocket_band, segment_key as _segment_key, AA3_TO_1 as _AA  # noqa: E402
+def current_pocket(rec,row):
+    """The pocket-by-segment record as this build shows the structure. Enrichment writes it before
+    the curation here, so a structure whose ligand was attached here (RCSB-only structures, 7B6W,
+    8YNS) read "ligand status unresolved" or "no eligible contacts" beside a drawn ligand and its
+    contact list, and a curated apo structure read "unresolved". Rebuilt from the viewer bundle's
+    contacts, nearest ligand per residue, in the enrichment record's form."""
+    if not row or not rec.get("empty_reason") or rec["empty_reason"]=="confirmed_apo": return rec
+    if row["apo_status"]=="confirmed_apo":
+        return {**rec,"empty_reason":"confirmed_apo","ligand_status":row["ligand_status"]}
+    vm=WEB/"structures"/rec["pdb_id"]/"viewer_meta.json"
+    if not vm.exists(): return rec
+    near={}
+    for o in json.loads(vm.read_text(encoding="utf-8")).get("observations",[]):
+        if not o.get("ligand_selection"): continue
+        parts=o["ligand_entity_id"].split(":")
+        for c in o.get("contact_receptor_details") or []:
+            key=(c["auth_asym_id"],str(c["auth_seq_id"]))
+            dist=c.get("min_distance_angstrom")
+            if dist is None or (key in near and near[key][0]<=dist): continue
+            g=c.get("generic_position")
+            near[key]=(dist,c.get("segment"),{"chain":c["auth_asym_id"],"auth_seq_id":str(c["auth_seq_id"]),
+              "insertion_code":None,"residue_name":c.get("residue_name"),"aa":_AA.get(c.get("residue_name")),
+              "generic_number":(g.split(".")[0]+"x"+g.split("x")[1]) if g and "." in g and "x" in g else g,
+              "distance_angstrom":round(dist,6),"distance_band":_pocket_band(dist),
+              "binding_site_class":o.get("binding_site_class"),
+              "ligand_residue_name":parts[3] if len(parts)>3 and parts[2]=="np" else None,
+              "closest_receptor_atom":None,"closest_ligand_atom":None,
+              **({"uniprot_position":int(c["uniprot_position"])} if c.get("uniprot_position") and
+                 str(c["uniprot_position"])!=str(c["auth_seq_id"]) else {})})
+    if not near: return rec
+    groups=defaultdict(list)
+    for dist,seg,item in near.values(): groups[seg].append(item)
+    segments=[{"segment":sg,"residues":sorted(groups[sg],key=lambda i:(i["distance_angstrom"],i["chain"],i["auth_seq_id"]))}
+              for sg in sorted(groups,key=_segment_key)]
+    flat=[i for g in segments for i in g["residues"]]
+    return {**rec,"empty_reason":None,"ligand_status":row["ligand_status"],"n_contacts":len(flat),
+            "n_mapped":sum(i["generic_number"] is not None for i in flat),"segments":segments,
+            "pharmacological_ligand_count":max(rec["pharmacological_ligand_count"],
+                                               sum(1 for _ in {i["ligand_residue_name"] for i in flat}) or 1)}
 
 def main()->int:
     if not (ENRICH/"freeze.json").is_file():
@@ -380,24 +715,11 @@ def main()->int:
     RI=rd(IN/"receptor_instances.jsonl"); EI={i["entity_inventory_id"]:i for i in rd(IN/"entity_inventory.jsonl")}
     LC={l["ligand_entity_id"]:l for l in rd(IN/"ligand_candidates.jsonl")}
     OB=rd(IN/"structure_ligand_observations.jsonl")
-    # Curator-confirmed deposited pN162 chain. GPCRdb names the bound protein while reporting
-    # structure-level function as apo, so retain a neutral pharmacology label instead of
-    # inventing agonism or antagonism.
-    LC["8QJ2:LE:poly:6"]={"ligand_entity_id":"8QJ2:LE:poly:6","entity_form":"polymer_chain",
-      "entity_inventory_ids":["8QJ2:EI:poly:6"],"ligand_role":"pharmacological_co_ligand",
-      "binding_mode":"Not specified","binding_site_class":"extracellular_polymer_interface",
-      "biological_type":"protein","manual_review_status":"completed",
-      "source_annotations":{"gpcrdb_ligand":{"name":"pN162"}}}
-    OB.append({"pdb_id":"8QJ2","structure_ligand_id":"8QJ2:LE:poly:6::8QJ2:RI:5:A",
-               "ligand_entity_id":"8QJ2:LE:poly:6"})
-    LC["7UTZ:LE:np:Z41"]={"ligand_entity_id":"7UTZ:LE:np:Z41",
-      "entity_form":"nonpolymer_residue","entity_inventory_ids":["7UTZ:EI:np:Z41:R:805:"],
-      "ligand_role":"structural_lipid","binding_mode":"Not specified",
-      "binding_site_class":"bitopic_or_multi_region_site","biological_type":"lipid",
-      "manual_review_status":"completed",
-      "source_annotations":{"gpcrdb_ligand":{"name":"Structural lipid Z41"}}}
-    OB.append({"pdb_id":"7UTZ","structure_ligand_id":"7UTZ:LE:np:Z41::7UTZ:RI:4:R",
-               "ligand_entity_id":"7UTZ:LE:np:Z41"})
+    # Curator-confirmed observations no source annotation produces, and curator values on
+    # candidates; observation_curation.py says which and why.
+    observation_curation.apply(OB,LC)
+    observation_curation.check_targets({"CURATED_STRUCTURE_LIGANDS":CURATED_STRUCTURE_LIGANDS},OB,
+                                       CURATED_NON_LIGAND_STRUCTURES)
     EL={e["structure_ligand_id"]:e for e in rd(P3/"contact_eligibility.jsonl")}
     SUMO={s["structure_ligand_id"]:s for s in rd(ROOT/"data/contacts/observation_contact_summary.jsonl")}
     ANO={a["structure_ligand_id"]:a for a in rd(P4/"annotated_not_observed.jsonl")}
@@ -445,6 +767,8 @@ def main()->int:
     resolved_reviews=set(json.loads((ROOT/"config/phase5/resolved_review_items.json").read_text(
       encoding="utf-8"))["review_item_ids"])
     REMED={r["receptor_instance_id"]:r for r in rd(P4/"mapping_remediation.jsonl")}
+    UNVALIDATED_RI={rid for rid,r in REMED.items()
+                    if r["outcome"]=="mapping_unresolved_excluded_from_generic_aggregation"}
     ASM={a["pdb_id"]:a for a in rd(P4/"assembly_context_audit.jsonl")}
     MR=rd(P4/"motif_residues.jsonl"); MM=rd(P4/"motif_metrics.jsonl")
     MSUM=rd(AGG/"motif_summaries/motif_summary.jsonl")
@@ -483,6 +807,7 @@ def main()->int:
     for u in UNIV: UNIV_by_pdb[u["pdb_id"]].append(u)
     obs_by_pdb=defaultdict(list)
     for o in OB: obs_by_pdb[o["pdb_id"]].append(o)
+    excluded_pdbs={l.split(":")[0] for l in observation_curation.NON_LIGAND_OBSERVATIONS}
     units_by_fam=defaultdict(list)
     for u in U: units_by_fam[u["major_family_id"]].append(u)
     prev_by=defaultdict(list)
@@ -508,14 +833,17 @@ def main()->int:
         for s in sorted(fam_s,key=lambda x:x["pdb_id"]):
             pid=s["pdb_id"]; obs=[]
             for o in sorted(obs_by_pdb[pid],key=lambda x:x["structure_ligand_id"]):
-                if pid in CURATED_NON_LIGAND_STRUCTURES:
+                if (pid in CURATED_NON_LIGAND_STRUCTURES or
+                    o["ligand_entity_id"] in observation_curation.NON_LIGAND_OBSERVATIONS):
                     continue
                 sl=o["structure_ligand_id"]; lg=LC[o["ligand_entity_id"]]
                 sm=SUMO.get(sl); an=ANO.get(sl)
-                curated=CURATED_STRUCTURE_LIGANDS.get(pid)
+                curated=observation_curation.structure_curation(CURATED_STRUCTURE_LIGANDS,pid,
+                                                                lg["ligand_entity_id"])
                 viewer_obs=None
                 viewer_meta=WEB/"structures"/pid/"viewer_meta.json"
-                if curated and viewer_meta.exists():
+                if ((curated or lg["ligand_entity_id"] in CURATED_OBSERVED_LIGANDS or
+                     observation_curation.drawn_without_role(lg)) and viewer_meta.exists()):
                     vm=json.loads(viewer_meta.read_text(encoding="utf-8"))
                     viewer_obs=next((v for v in vm.get("observations",[])
                                      if v.get("observation_id")==sl),None)
@@ -526,6 +854,8 @@ def main()->int:
                           if i in EI and EI[i].get("nonpolymer_comp_id")}))
                 obs.append({"observation_id":sl,"ligand_entity_id":lg["ligand_entity_id"],
                   "ligand_name":((curated or {}).get("ligand_name") or
+                    CHAIN_LIGAND_NAMES.get(lg["ligand_entity_id"]) or
+                    MEASURED_LIGAND_NAMES.get(lg["ligand_entity_id"]) or
                     (lg["source_annotations"].get("gpcrdb_ligand") or {}).get("name")),
                   "ligand_components":comps,
                   "ligand_role":(curated or {}).get("ligand_role",
@@ -540,9 +870,20 @@ def main()->int:
                   "coordinate_status":("observed" if observed else
                                        ("annotated_not_observed" if an else "no_coordinate_observation")),
                   "annotated_not_observed_detail":(an or {}).get("phase4_subclassification"),
+                  # Phase 3 passes the generic-eligibility rule vacuously for a receptor instance
+                  # whose mapping route never validated; Phase 4 excludes those from aggregation
+                  # (aggregate.py generic_ok). The lists publish that final verdict, and keep the
+                  # Phase 3 value beside it.
                   "production_status":("curator_confirmed_coordinate_observation" if observed and not sm
+                                       else "excluded_receptor_mapping_unvalidated"
+                                       if sl.split("::")[-1] in UNVALIDATED_RI and
+                                       EL.get(sl,{}).get("production_status")=="production_contact_eligible"
                                        else EL.get(sl,{}).get("production_status")),
-                  "generic_contact_eligibility":(sm or {}).get("generic_contact_eligibility"),
+                  "generic_contact_eligibility":("no" if sl.split("::")[-1] in UNVALIDATED_RI and sm
+                                                 else (sm or {}).get("generic_contact_eligibility")),
+                  "raw_generic_contact_eligibility":(sm or {}).get("generic_contact_eligibility"),
+                  "mapping_exclusion_reason":("route_unvalidated" if sl.split("::")[-1] in UNVALIDATED_RI
+                                              else None),
                   "receptor_residues_5A":((sm or {}).get("receptor_residues_5A") if sm else
                     len((viewer_obs or {}).get("contact_receptor_residues",[]))),
                   "receptor_residues_4_5A":(sm or {}).get("receptor_residues_4_5A"),
@@ -563,14 +904,31 @@ def main()->int:
               "species":s["species"],"experimental_method":s["experimental_method"],
               "resolution":s["resolution"],"release_date":s["release_date"],
               "structural_state":STN.get(pid),
-              "structural_transducer_present":bool(s.get("phase1_qc_flags") is not None and
-                                                   any(o.get("is_polymer_interface") is not None for o in obs)) if False else None,
               "apo_status":("confirmed_apo" if pid in CURATED_APO_STRUCTURES else
-                            "not_apo" if pid in CURATED_STRUCTURE_LIGANDS and
+                            "not_apo" if (pid in CURATED_STRUCTURE_LIGANDS or
+                                          pid in observation_curation.CHAIN_LIGAND_STRUCTURES or
+                                          any(observation_curation.drawn_without_role(
+                                              LC[o["ligand_entity_id"]]) for o in obs_by_pdb[pid])) and
                             any(o["coordinate_status"]=="observed" for o in obs)
                             else s["apo_status"]),
               "ligand_status":("no_pharmacological_ligand_detected" if pid in CURATED_APO_STRUCTURES else
                                "ligand_bound" if pid in CURATED_STRUCTURE_LIGANDS and
+                                any(o["coordinate_status"]=="observed" for o in obs)
+                                # Counted from what is listed: a cofactor ion is not a ligand.
+                                else ("multi_ligand_bound" if sum(1 for o in obs if o["coordinate_status"]==
+                                      "observed" and o["ligand_role"]!="cofactor")>1 else "ligand_bound")
+                                if pid in observation_curation.CHAIN_LIGAND_STRUCTURES and
+                                any(o["coordinate_status"]=="observed" and o["ligand_role"]!="cofactor"
+                                    for o in obs)
+                                # Phase 2 counts an excluded non-ligand observation (6MEO/6MET CD4) as a
+                                # ligand; recount the structure from what is listed.
+                                else ("multi_ligand_bound" if len(obs)>1 else "ligand_bound")
+                                if pid in excluded_pdbs and s["ligand_status"]=="multi_ligand_bound"
+                                # RCSB-only structures: the ligands the entry names, as drawn (21TY,
+                                # 9XFI and 9XFJ read "unresolved" next to their drawn ligand).
+                                else ("multi_ligand_bound" if sum(1 for o in obs if o["coordinate_status"]==
+                                      "observed")>1 else "ligand_bound")
+                                if pid in observation_curation.RCSB_ONLY_STRUCTURES and
                                 any(o["coordinate_status"]=="observed" for o in obs)
                                 else s["ligand_status"]),
               "construct_engineering_status":s["construct_engineering_status"],
@@ -804,6 +1162,8 @@ def main()->int:
              "family_id":fid,"count":len(family_ccds),
              "records":[XREF[ccd] for ccd in family_ccds]})
         pocket=json.loads((ENRICH/"pocket_detail"/f"{fid}.json").read_text(encoding="utf-8"))
+        pocket["structures"]=[current_pocket(r,{x["pdb_id"]:x for x in srows}.get(r["pdb_id"]))
+                              for r in pocket["structures"]]
         files["pocket_detail.json"]=wj(d/"pocket_detail.json",
           {"schema":"pocket_detail.schema.json","schema_version":SCHEMA_VERSION,**pocket})
         files["references.json"]=wj(d/"references.json",
@@ -1005,32 +1365,47 @@ def main()->int:
     gfiles["ligand_fingerprints.json"]=wj(G/"ligand_fingerprints.json",fps)
     motif_search=ROOT/"data/intermediate/phase5/motif_search.json"
     if motif_search.is_file():
-        gfiles["motif_search.json"]=wj(G/"motif_search.json",
-          json.loads(motif_search.read_text(encoding="utf-8")))
+        ms=json.loads(motif_search.read_text(encoding="utf-8"))
+        # The index is built from Phase 4 by build_motif_search.py. A copy left over from an
+        # earlier universe is not this build's index, so it stops the build rather than ship.
+        motif_pdbs={json.loads(l)["pdb_id"] for l in
+                    (P4/"motif_residues.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()}
+        motif_pdbs&=set(S)
+        if set(ms["structures"])!=motif_pdbs:
+            raise SystemExit(f"motif_search.json covers {len(ms['structures'])} structures, Phase 4 "
+                             f"motif residues {len(motif_pdbs)}: rebuild it with build_motif_search.py")
+        gfiles["motif_search.json"]=wj(G/"motif_search.json",ms)
     gfiles["chemistry_catalog.json"]=wj(G/"chemistry_catalog.json",
       json.loads((ROOT/"config/enrichment/chemistry_catalog.json").read_text(encoding="utf-8")))
     gfiles["ligand_chemistry_audit.json"]=wj(G/"ligand_chemistry_audit.json",
       json.loads((ENRICH/"ligand_chemistry_audit.json").read_text(encoding="utf-8")))
 
+    # The public release this build is. The code licence and the concept DOI were decided after
+    # this generator was written, and it went on publishing "pending" and "no DOI" while the README
+    # and CITATION.cff said otherwise. The version DOI is minted when Zenodo archives the release.
+    RELEASE={"version":"0.2.0",
+      "code_licence":"PolyForm Noncommercial 1.0.0",
+      "code_licence_url":"https://polyformproject.org/licenses/noncommercial/1.0.0",
+      "doi_concept":"10.5281/zenodo.21901790","doi_version":None,
+      "doi_note_en":("The concept DOI resolves to the most recent release. A version DOI naming "
+                     "this release exactly is minted when it is archived."),
+      "doi_note_tr":("Kavram DOI'si en güncel sürüme çözülür. Bu sürümü tam olarak gösteren sürüm "
+                     "DOI'si, sürüm arşivlendiğinde oluşturulur.")}
     gfiles["references.json"]=wj(G/"references.json",
       {"schema":"reference_payload.schema.json","schema_version":SCHEMA_VERSION,
-       "atlas":{"title":"Class A GPCR Atlas","version":"5.0.0-pre",
-                "doi":None,"doi_note_en":"No DOI has been minted for this pre-release build.",
-                "doi_note_tr":"Bu ön-sürüm derlemesi için DOI oluşturulmamıştır."},
+       "atlas":{"title":"Class A GPCR Atlas","version":RELEASE["version"],
+                "doi":RELEASE["doi_concept"],"doi_note_en":RELEASE["doi_note_en"],
+                "doi_note_tr":RELEASE["doi_note_tr"]},
        "database_citations":DB_CITATIONS,
        "pdb_doi_pattern":"https://doi.org/10.2210/pdb{PDB_ID}/pdb"})
     gfiles["release_metadata.json"]=wj(G/"release_metadata.json",
       {"schema":"release_metadata","schema_version":SCHEMA_VERSION,
        "phase":5,"pre_release":True,
        "pre_release_notice_en":("This is a pre-release research build. Some evidence items still "
-         "require human review, and public redistribution remains subject to project code "
-         "licensing and source-derived-data review."),
+         "require human review."),
        "pre_release_notice_tr":("Bu bir ön-sürüm araştırma derlemesidir. Bazı kanıt kayıtları "
-         "hâlâ insan incelemesi gerektirmektedir ve kamuya dağıtım, proje kod lisansı ile "
-         "kaynak-türevli veri incelemesine tabidir."),
-       "code_licence":"pending",
-       "code_licence_note_en":"Code licence pending project-owner and institutional decision",
-       "code_licence_note_tr":"Kod lisansı proje sahibi ve kurumsal karara kadar belirsizdir",
+         "hâlâ insan incelemesi gerektirmektedir."),
+       **RELEASE,
        "release_gates":lic["release_gates_still_open"],
        "data_freeze":"phase4+enrichment","data_version":DATA_VERSION})
     total_hr=sum(1 for u in UNIV if u["human_review_requirement"]=="required" and

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/class-a-gpcr-atlas/schemas/drafts/ligand_entity_draft.schema.json",
+  "title": "Ligand entity (DRAFT — NOT IN USE)",
+  "description": "Draft only. No Phase 1 artefact validates against this schema and no pipeline stage writes it. It records the shape a ligand record would need once ligand identity, pharmacology and binding-site assignment are actually decided. Every field below is a deferred decision, not a commitment.",
+  "$comment": "production_ready: false. Do not import.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "canonical_ligand_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "DEFERRED: the identity rule (chem_comp_id vs InChIKey vs cross-source mapping) is not decided. The aminergic project's rule is not automatically inherited."
+    },
+    "chem_comp_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entity_type_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "binding_site_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "DEFERRED: config/binding_site_types.json, assigned_in_phase_1 = false."
+    },
+    "pharmacology_class": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "DEFERRED: requires a licence-verified pharmacology source. Must never be inferred from the structure."
+    },
+    "is_primary_ligand": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "DEFERRED: primary-ligand selection is prohibited in Phase 1."
+    },
+    "evidence": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "DEFERRED: evidence levels A/B are defined in the aminergic project; whether they transfer unchanged to all of Class A is an open question."
+    }
+  }
+}

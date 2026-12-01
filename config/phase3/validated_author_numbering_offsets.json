@@ -4,8 +4,8 @@
   "references": {
     "cofolding_recovery": {
       "description": "Previously recovered and strictly sequence-validated aminergic crystal references",
-      "project": "/media/arma/Elements/python_projeler/cofolding_tools_confidence",
-      "validation_report": "/media/arma/Elements/betikler/CODEX_PDB_DUZENLEME_SCRIPTS_AND_REPORTS/reports/codex_basarili_duzeltme_yontemi/strict_residue_dogrulama/all_pdb_alignment_summary.tsv"
+      "project": "cofolding_tools_confidence (the author's local project; not distributed)",
+      "validation_report": "all_pdb_alignment_summary.tsv in the author's local PDB-correction reports (strict residue validation); not distributed"
     },
     "gpcrdb_refined": {
       "description": "GPCRdb refined structure download; generic numbers are encoded by GPCRdb and the receptor sequence was checked against ADRB2",

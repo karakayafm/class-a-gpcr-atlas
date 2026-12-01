@@ -21,8 +21,8 @@ a space is not-applicable — and a second implementation of it would be a secon
 
     python3 pipeline/phase5/build_receptor_search.py \
         --contacts site/data/web/structures \
-        --mapping  ../class_a_gpcr_atlas/data/intermediate/phase3/receptor_residue_mapping.jsonl \
-        --gpcrdb   ../class_a_gpcr_atlas/data/raw/gpcrdb/receptor_residues.json \
+        --mapping  data/intermediate/phase3/receptor_residue_mapping.jsonl \
+        --gpcrdb   data/raw/gpcrdb/receptor_residues.json \
         --validate site/data/web/global/motif_search.json
 """
 from __future__ import annotations
@@ -100,10 +100,10 @@ def main() -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--contacts", type=Path, default=ROOT / "site/data/web/structures")
     parser.add_argument("--mapping", type=Path,
-                        default=ROOT.parent / "class_a_gpcr_atlas/data/intermediate/phase3/"
+                        default=ROOT / "data/intermediate/phase3/"
                                               "receptor_residue_mapping.jsonl")
     parser.add_argument("--gpcrdb", type=Path,
-                        default=ROOT.parent / "class_a_gpcr_atlas/data/raw/gpcrdb/"
+                        default=ROOT / "data/raw/gpcrdb/"
                                               "receptor_residues.json")
     parser.add_argument("--families", type=Path, default=ROOT / "site/data/web/families")
     parser.add_argument("--out", type=Path,

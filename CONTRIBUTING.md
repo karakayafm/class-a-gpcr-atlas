@@ -18,9 +18,9 @@ include the PDB identifier, the disputed field, the proposed correction and a so
 database record. Every value in the atlas links back to its primary source so a claim can be
 checked against the deposition.
 
-**2. Review-queue items.** 189 records are queued for human decision and none has been decided.
-If you have the expertise to settle one, that is the most valuable contribution available.
-See `docs/REVIEW_ITEM_EFFECT_MATRIX.md`.
+**2. Annotations you can improve.** A ligand role, a binding mode or a site class is only as good as
+the source it follows; if you know the primary literature for a structure better, a correction with
+its reference is among the most valuable contributions.
 
 **3. Software bugs and viewer problems.** Especially on hardware this project could not test:
 AMD and Intel GPUs, Apple Silicon, WebKit/Safari, and mobile devices. Only NVIDIA hardware in

@@ -70,6 +70,10 @@ def main() -> int:
     RM=rd(P3/"receptor_residue_mapping.jsonl")
     REMED={(r["pdb_id"],r["receptor_instance_id"]):r for r in rd(P4/"mapping_remediation.jsonl")}
     positions=set(CFGM["all_positions"])
+    # Positions a geometry metric names but no core motif contains (6x34, in d_3x50_6x34). Their atoms
+    # are read for the metric; they are not motif residues and get no motif_residues row. Before
+    # November 2026 they were not read at all, and d_3x50_6x34 was null for every structure.
+    geometry_only={p for met in CFGG["distance_metrics"] for p in met["generic_positions"]}-positions
     membership=defaultdict(list)
     for m in CFGM["motifs"]:
         for p in m["generic_positions"]: membership[p].append(m["id"])
@@ -91,7 +95,7 @@ def main() -> int:
     idx=defaultdict(dict)
     for m in RM:
         g=norm_gn(m.get("display_generic_number"))
-        if g in positions:
+        if g in positions or g in geometry_only:
             idx[(m["pdb_id"],m["receptor_instance_id"])][g]=m
 
     motif_rows=[]; metric_rows=[]
@@ -111,8 +115,10 @@ def main() -> int:
                 for a in A: by_res[(a["auth_asym"],a["auth_seq"],a["ins"])].append(a)
                 cif=by_res
             res_atoms={}
-            for pos in sorted(positions):
+            for pos in sorted(positions|geometry_only):
                 m=found.get(pos)
+                if m is None and pos in geometry_only:
+                    continue
                 if m is None:
                     status=("generic_mapping_unresolved" if unval else "expected_but_unresolved")
                     motif_rows.append({"motif_residue_id":f"{rid}|{pos}","pdb_id":pid,
@@ -138,6 +144,8 @@ def main() -> int:
                 key=(m["auth_asym_id"],m["auth_seq_id"],m["insertion_code"])
                 ats=cif.get(key,[])
                 res_atoms[pos]=(m,ats)
+                if pos in geometry_only:
+                    continue                 # read for the metric; not a motif residue
                 sc=[a for a in ats if a["atom_id"] not in BACKBONE]
                 obs=bool(ats)
                 ident=m["residue_name"]; wt=m["wild_type_residue"]

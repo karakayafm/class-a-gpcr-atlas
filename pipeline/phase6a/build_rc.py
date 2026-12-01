@@ -21,6 +21,8 @@ SHORT_NAME="Class A GPCR Contact Atlas"
 
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def agg(d): return hashlib.sha256(canonical_dumps(d).encode()).hexdigest()
+def open_review_items():
+    with (ROOT/"curation/review_items.csv").open(encoding="utf-8") as fh: return sum(1 for _ in fh)-1
 
 def main()->int:
     ap=argparse.ArgumentParser(); ap.add_argument("--rc",default="rc1"); a=ap.parse_args()
@@ -113,7 +115,7 @@ def main()->int:
             {"gate":"public_redistribution","status":"closed",
              "note":"Approved by the copyright holder."},
             {"gate":"human_curation","status":"open",
-             "note":"189 review items await human decision; pooled beta summaries are review-gated."}]
+             "note":f"{open_review_items()} review items await human decision; pooled beta summaries are review-gated."}]
         d["licence_note_en"]=("Project-created code is under PolyForm Noncommercial 1.0.0 and "
             "project-created data under CC BY-NC 4.0. Roughly 92% of this distribution by size is "
             "CC0 coordinate data from the RCSB PDB, which these licences do not cover. See "

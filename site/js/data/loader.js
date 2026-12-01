@@ -56,7 +56,26 @@ export function loadSearchIndex() {
 /* Per-panel structure list: every structure in one transducer panel, across families.
    Keyed on the manifest checksum like the family payloads, so a rebuilt payload is never
    served from a stale cache entry. */
+/* The slug "every panel at once" answers to. Built from the six payloads rather than from a seventh
+   of its own: every structure carries a transducer panel - "no transducer" is one of them - so the
+   six cover the set, and a structure that sits in two panels is kept once. ~2.4 MB in all, fetched
+   only when the reader asks for it. */
+export const ANY_PANEL = "any";
+async function loadEveryPanel() {
+  const slugs = Object.keys(getManifest().panel_files || {});
+  const parts = await Promise.all(slugs.map(loadPanelStructures));
+  const byPdb = new Map();
+  for (const part of parts)
+    for (const s of part.structures || []) if (!byPdb.has(s.pdb_id)) byPdb.set(s.pdb_id, s);
+  const structures = [...byPdb.values()];
+  return { schema: "structure_index", panel: ANY_PANEL, panel_slug: ANY_PANEL,
+           count: structures.length,
+           families: [...new Set(parts.flatMap(p => p.families || []))],
+           structures };
+}
+
 export async function loadPanelStructures(panelSlug) {
+  if (panelSlug === ANY_PANEL) return loadEveryPanel();
   const entry = (getManifest().panel_files || {})[panelSlug];
   if (!entry) throw new LoadError("schema", "panels/" + panelSlug);
   const key = "panel:" + panelSlug + ":" + entry.sha256;
@@ -128,6 +147,38 @@ export function loadPocketDetail(slug) { return loadFamilyFile(slug, "pocket_det
 export function loadFamilyReferences(slug) { return loadFamilyFile(slug, "references.json"); }
 export function loadFamilyEvidence(slug) { return loadFamilyFile(slug, "evidence.json"); }
 export function loadLigandXrefs(slug) { return loadFamilyFile(slug, "ligand_xrefs.json"); }
+
+/* GPCRdb reference sequences for numbering a structure the reader uploads. The index is registered
+   in the manifest; each receptor's file is keyed on the checksum the index lists for it, and only an
+   entry name the index itself lists is ever turned into a URL. */
+export function loadReceptorReferenceIndex() { return loadGlobalChecked("receptor_reference/index.json"); }
+/* The receptor catalogue an uploaded chain is identified against: one file, its checksum in the index. */
+export async function loadReceptorCatalogue() {
+  const index = await loadReceptorReferenceIndex();
+  const c = index.catalogue;
+  if (!c || c.file !== "catalogue.json") throw new LoadError("schema", "receptor_reference/catalogue.json");
+  const key = "rc:" + c.sha256;
+  if (famCache.has(key)) { const v = famCache.get(key); touch(famCache, key, v); return v; }
+  const d = await getJSON(base() + "global/receptor_reference/catalogue.json");
+  if (!d || d.schema !== "receptor_catalogue" || !Array.isArray(d.receptors))
+    throw new LoadError("schema", "receptor_reference/catalogue.json");
+  touch(famCache, key, d);
+  return d;
+}
+/* Atlas receptor chains by their 1x50-7x50 signature (build_atlas_signatures.py). */
+export function loadAtlasSignatures() { return loadGlobalChecked("atlas_signatures.json"); }
+export async function loadReceptorReference(entryName) {
+  const index = await loadReceptorReferenceIndex();
+  const row = (index.receptors || []).find(r => r.entry_name === entryName);
+  if (!row || !/^[a-z0-9_]+$/.test(entryName)) throw new LoadError("schema", "receptor_reference/" + entryName);
+  const key = "rr:" + entryName + ":" + row.sha256;
+  if (famCache.has(key)) { const v = famCache.get(key); touch(famCache, key, v); return v; }
+  const d = await getJSON(base() + "global/receptor_reference/" + row.file);
+  if (!d || d.entry_name !== entryName || !Array.isArray(d.residues))
+    throw new LoadError("schema", "receptor_reference/" + entryName);
+  touch(famCache, key, d); lru(famCache, MAX_FAMILY_ENTRIES * 4);
+  return d;
+}
 
 export async function loadGlobal(name) {
   const m = await loadManifest();

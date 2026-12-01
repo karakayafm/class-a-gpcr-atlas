@@ -31,14 +31,13 @@ which this atlas already holds. Neither is a fuzzy match; a pair either keys exa
     python3 pipeline/enrichment/fetch_binding_affinity.py [--refresh]
 """
 from __future__ import annotations
-import argparse, collections, csv, glob, hashlib, io, json, statistics, sys, urllib.request, zipfile
+import argparse, collections, csv, hashlib, io, json, statistics, sys, urllib.request, zipfile
 from datetime import date, timezone, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "data/cache/bindingdb"
 OUT = ROOT / "data/intermediate/enrichment"
-WEB = ROOT / "site/data/web"
 
 RELEASE = "202608"
 FILENAME = f"BindingDB_BindingDB_Articles_{RELEASE}_tsv.zip"
@@ -63,14 +62,28 @@ def fetch(refresh: bool) -> bytes:
     return blob
 
 
+def retrieved_on(path: Path) -> str:
+    """The date the cached archive was downloaded, not the date of the run."""
+    if not path.exists():
+        return date.today().isoformat()
+    return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).date().isoformat()
+
+
 def our_keys() -> tuple[dict[str, str], dict[str, str]]:
-    """InChIKey -> component code, and UniProt entry name -> receptor entry name."""
-    chemistry = json.loads((WEB / "global/ligand_chemistry.json").read_text(encoding="utf-8"))
+    """InChIKey -> component code, and UniProt entry name -> receptor entry name.
+
+    Read from the build's own artefacts, not the published site, so a refresh matches against
+    the components and receptors it is about to publish.
+    """
+    chemistry = json.loads((ROOT / "data/intermediate/enrichment/ligand_chemistry.json")
+                           .read_text(encoding="utf-8"))
     by_inchikey = {r["inchikey"]: r["ccd"] for r in chemistry["records"] if r.get("inchikey")}
     receptors = {}
-    for path in sorted(glob.glob(str(WEB / "families/*/receptors.json"))):
-        for row in json.loads(Path(path).read_text(encoding="utf-8"))["receptors"]:
-            receptors[row["receptor_entry_name"].upper()] = row["receptor_entry_name"]
+    with (ROOT / "data/intermediate/structures.normalized.jsonl").open(encoding="utf-8") as fh:
+        for line in fh:
+            name = json.loads(line).get("receptor_entry_name") if line.strip() else None
+            if name:
+                receptors[name.upper()] = name
     return by_inchikey, receptors
 
 
@@ -157,7 +170,7 @@ def build(blob: bytes) -> dict:
             "url": URL,
             "release": RELEASE,
             "sha256": digest,
-            "retrieved": date.today().isoformat(),
+            "retrieved": retrieved_on(CACHE / FILENAME),
             "licence": "CC BY 3.0",
             "licence_statement_url": LICENCE_PAGE,
             "licence_basis": (

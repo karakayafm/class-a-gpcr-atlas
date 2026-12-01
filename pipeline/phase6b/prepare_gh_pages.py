@@ -231,7 +231,9 @@ Bu adres bu atlasa ait değil. <a href="./">Atlasa dön</a>.
         p = PKG / "site/data/web/structures" / pdb / "viewer.cif"
         if not p.exists() or sha(p) != h:
             bad.append(pdb)
-    check("science", "all_1358_viewer_bundles_match_rc10", not bad and len(bundles_manifest) == 1358,
+    n_structures = json.loads((PKG / "site/data/web/global/manifest.json")
+                              .read_text(encoding="utf-8"))["totals"]["structures"]
+    check("science", "every_viewer_bundle_matches_rc", not bad and len(bundles_manifest) == n_structures,
           f"{len(bad)} mismatched of {len(bundles_manifest)}")
     gm = PKG / "site/data/web/global/manifest.json"
     check("science", "phase5_global_manifest_unchanged",
@@ -240,8 +242,10 @@ Bu adres bu atlasa ait değil. <a href="./">Atlasa dön</a>.
     check("science", "review_gate_overlay_present_in_public_site", ov.exists())
     if ov.exists():
         o = json.loads(ov.read_text(encoding="utf-8"))
+        with (ROOT / "curation/review_items.csv").open(encoding="utf-8") as fh:
+            open_items = sum(1 for _ in fh) - 1
         check("science", "review_gate_active",
-              o.get("counts", {}).get("human_review_required_items") == 189,
+              o.get("counts", {}).get("human_review_required_items") == open_items,
               str(o.get("counts")))
     fv = PKG / "site/data/web/overlay/global/family_validation_status.json"
     check("science", "validation_disclosure_present_in_public_site", fv.exists())
@@ -280,7 +284,9 @@ Bu adres bu atlasa ait değil. <a href="./">Atlasa dön</a>.
                 bad_claims.append(f"{f.relative_to(PKG)}: {what} — …{ctx.strip()[:80]}…")
     check("claims", "no_unqualified_forbidden_claim", not bad_claims, str(bad_claims[:5]))
 
-    beta_needed = ["189", "potency", "review"]
+    with (ROOT / "curation/review_items.csv").open(encoding="utf-8") as fh:
+        open_count = sum(1 for _ in fh) - 1
+    beta_needed = [str(open_count), "potency", "review"]
     rd = (PKG / "README.md").read_text(encoding="utf-8").lower()
     for w in beta_needed:
         check("claims", f"readme_states[{w}]", w in rd)
