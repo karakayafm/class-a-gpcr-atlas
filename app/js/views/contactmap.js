@@ -80,7 +80,6 @@ function stateFromRoute(r) {
     method: METHODS[r.meth] ? r.meth : "",
     min: num(r.min, 0, 100, DEFAULT_MIN),
     delta: THRESHOLDS.includes(Number(r.d)) ? Number(r.d) : THRESHOLDS[0],
-    sort: r.sort === "delta" ? "delta" : "position",
     pos: String(r.pos || "")
   };
 }
@@ -95,7 +94,6 @@ function routeFromState(s, route) {
   if (s.method) r.meth = s.method;
   if (s.min !== DEFAULT_MIN) r.min = String(s.min);
   if (s.delta !== THRESHOLDS[0]) r.d = String(s.delta);
-  if (s.sort !== "position") r.sort = s.sort;
   if (s.pos) r.pos = s.pos;
   return r;
 }
@@ -285,9 +283,7 @@ export async function contactMap(root, route) {
         [["", t("all")], ["xray", t("em_x_ray_diffraction")], ["em", t("em_electron_microscopy")]],
         v => update({ method: v })),
       select(t("cm_delta"), null, String(state.delta),
-        THRESHOLDS.map(th => [String(th), "≤ " + th.toFixed(1) + " Å"]), v => update({ delta: Number(v) })),
-      select(t("cm_sort"), null, state.sort,
-        [["position", t("cm_sort_position")], ["delta", t("cm_sort_delta")]], v => update({ sort: v }))
+        THRESHOLDS.map(th => [String(th), "≤ " + th.toFixed(1) + " Å"]), v => update({ delta: Number(v) }))
     ]);
     const rep = el("input", { type: "checkbox", checked: state.rep,
       onchange: e => update({ rep: e.target.checked }) });
@@ -340,9 +336,8 @@ export async function contactMap(root, route) {
     let shown = [...all].filter(p => Math.max((A.freq.get(p) || [0, 0, 0])[2] || 0,
       (B.freq.get(p) || [0, 0, 0])[2] || 0) * 100 >= state.min);
     const deltaOf = p => ((A.freq.get(p) || [0, 0, 0])[di] || 0) - ((B.freq.get(p) || [0, 0, 0])[di] || 0);
-    shown.sort(state.sort === "delta"
-      ? (x, y) => Math.abs(deltaOf(y)) - Math.abs(deltaOf(x)) || positionKey(x) - positionKey(y)
-      : (x, y) => positionKey(x) - positionKey(y));
+    // Always in helix order: a position keeps its place whichever groups are compared.
+    shown.sort((x, y) => positionKey(x) - positionKey(y));
     return { A, B, shown, deltaOf, di, total: all.size };
   }
 
