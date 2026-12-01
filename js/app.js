@@ -1,5 +1,5 @@
 // Application shell: routing, lazy loading, the 3D modal and the accessibility plumbing.
-import { t, initLang, setLang, getLang, methodLabel } from "./core/i18n.js";
+import { t, initLang, setLang, getLang, methodLabel, ligandClassLabel } from "./core/i18n.js";
 import { initTheme, setTheme, getTheme, themes } from "./core/theme.js";
 import { parseRoute, navigate, onRoute, startRouter } from "./core/router.js";
 import * as ST from "./core/state.js";
@@ -14,6 +14,11 @@ import { motifFind } from "./views/motiffind.js";
 import { contactMap } from "./views/contactmap.js";
 import * as VIEW from "./viewer/viewer.js";
 import * as ALIGN from "./viewer/align.js";
+import { buildLocalUpload, buildLocalDetails, resetLocalUpload } from "./views/localupload.js";
+import { renderSceneMenu, foldOnOutsideClick, resetSceneMenu, initModal as designInitModal,
+         resetLayout as designResetLayout, layoutSide as designLayoutSide } from "./design/layout.js";
+import * as SCENE from "./viewer/scene.js";
+import * as IDENT from "./viewer/identify.js";
 import * as DIAGRAM from "./viewer/diagram.js";
 
 const MAIN = () => document.getElementById("main");
@@ -81,10 +86,6 @@ function buildChrome(manifest) {
     themeSelect.setAttribute("aria-label", t("theme"));
     for (const option of themeSelect.options) option.textContent = t("theme_" + option.value);
   }
-  // The pre-release banner used to be written once at boot, so it kept the language the page
-  // happened to start in. It is part of the chrome and is translated with the rest of it.
-  const prerelease = document.getElementById("prerelease");
-  if (prerelease) prerelease.textContent = t("prerelease_notice");
   const globalInput = document.getElementById("global-search-input");
   if (globalInput) {
     globalInput.placeholder = t("global_search_placeholder");
@@ -216,8 +217,7 @@ function setupGlobalSearch() {
    switching observation - and a mode would have to be left before any of that. */
 function buildAlignSection(meta) {
   const section = el("div", { class: "viewer-section align-section" });
-  section.appendChild(el("h3", { text: t("align_title") }));
-  section.appendChild(el("p", { class: "muted small", text: t("align_hint") }));
+  section.appendChild(el("h3", { class: "align-title", text: t("align_title") }));
   const status = el("p", { class: "align-status", hidden: true });
   const list = el("div", { class: "align-list" });
   const input = el("input", { type: "search", class: "align-input",
@@ -232,16 +232,13 @@ function buildAlignSection(meta) {
   function paint() {
     clear(list);
     const rows = ALIGN.overlayList();
-    if (!rows.length) {
-      list.appendChild(el("p", { class: "muted small", text: t("align_none") }));
-      return;
-    }
+    if (!rows.length) return;               // nothing to list; the panel says nothing rather than "none yet"
     /* The base structure is recoloured the moment the first overlay lands, so it needs a swatch
        here too - otherwise green is the one colour in the scene the panel does not explain. */
-    const baseSwatch = el("i", { class: "align-swatch" });
-    baseSwatch.style.background = ALIGN.baseColour();
-    /* Each card makes its structure the active one, as the chips above do - the list is where the
-       structures are named in full, so it is where a reader looks for them. */
+    const baseId = String(meta.pdb_id).toUpperCase();
+    const baseSwatch = colourPicker(baseId, ALIGN.baseColour(), true, () => buildViewerSide(meta));
+    /* Each card makes its structure the active one - the list is where the structures are named in
+       full, so it is where a reader looks for them - and carries its colour, which can be changed. */
     /* Switching the active structure moves the motif shortcuts with it while they are limited to
        one: left pointing at the structure the reader has just switched away from, the chips would
        draw on a structure that is no longer the active one. */
@@ -253,8 +250,8 @@ function buildAlignSection(meta) {
     const activate = pdb => ({ role: "button", tabindex: "0",
       title: t("align_activate", { pdb }),
       onclick: e => { if (e.target.closest("button")) return; makeActive(pdb); },
-      onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault();
-        makeActive(pdb); } } });
+      onkeydown: e => { if (e.target.closest("button, input")) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); makeActive(pdb); } } });
     const current = activePdb(meta);
     const isCurrent = pdb => pdb === current ? " is-active" : "";
     list.appendChild(el("div", Object.assign({ class: "align-row align-row-base" +
@@ -267,18 +264,23 @@ function buildAlignSection(meta) {
       ])
     ]));
     for (const row of rows) {
-      const swatch = el("i", { class: "align-swatch" });
-      // The colour is decided by the align module, so the legend has to be told rather than styled.
-      swatch.style.background = "#" + row.colour.toString(16).padStart(6, "0");
+      // The colour is decided by the align module, so the row has to be told rather than styled.
+      const swatch = colourPicker(row.pdb, "#" + row.colour.toString(16).padStart(6, "0"), false,
+                                  () => buildViewerSide(meta));
       list.appendChild(el("div", Object.assign({ class: "align-row" + isCurrent(row.pdb) },
         activate(row.pdb)), [
         swatch,
         el("div", { class: "align-row-text" }, [
           el("strong", { text: row.pdb }),
-          el("span", { class: "muted small", text: V.plainName(row.name || "") }),
+          // An uploaded file's name is shown as text, whatever it contains.
+          el("span", { class: "muted small", text: ALIGN.isLocal(row.pdb) ? row.name : V.plainName(row.name || "") }),
           // The fit is only as good as what carried it, so both numbers are always shown.
           el("span", { class: "muted small", text: t("align_rmsd", {
-            rmsd: row.rmsd.toFixed(2), n: row.n }) })
+            rmsd: row.rmsd.toFixed(2), n: row.n }) }),
+          ...(ALIGN.isLocal(row.pdb) ? [el("span", { class: "muted small", text:
+            (ALIGN.localNumbering(row.pdb) || {}).method === "atlas_structure"
+              ? t("local_row_method_atlas", { structure: ALIGN.localNumbering(row.pdb).structure })
+              : t("local_row_method") })] : [])
         ]),
         el("button", { class: "btn tiny", "aria-label": t("align_remove"), text: "✕",
           // The whole panel is rebuilt, not just this list: the structure switcher and the toggles
@@ -299,6 +301,7 @@ function buildAlignSection(meta) {
     addButton.disabled = true;
     const res = await ALIGN.addOverlay(pdb, text => say(text, false));
     addButton.disabled = false;
+    if (res && res.stale) return;            // the viewer was reopened meanwhile; this panel is gone
     if (res && res.error) { say(res.error, true); return; }
     say("", false);
     input.value = "";
@@ -313,7 +316,16 @@ function buildAlignSection(meta) {
   });
   section.appendChild(el("div", { class: "align-controls" }, [input, addButton]));
   section.appendChild(status);
+  /* A structure from the reader's own computer: numbered by sequence against a GPCRdb reference,
+     fitted the same way, and never sent anywhere (views/localupload.js). How it works is in the
+     guide, not here. */
+  section.appendChild(buildLocalUpload(meta, id => { activeStructure = id; buildViewerSide(meta); }));
   section.appendChild(list);
+  for (const row of ALIGN.overlayList())
+    if (ALIGN.isLocal(row.pdb)) {
+      const details = buildLocalDetails(row.pdb, () => buildViewerSide(meta));
+      if (details) section.appendChild(details);
+    }
   paint();
   return section;
 }
@@ -332,13 +344,19 @@ function ensureModal() {
     el("div", { class: "modal-body" }, [
       el("div", { class: "viewport-shell" }, [
         el("div", { id: "viewport", class: "viewport" }),
-        el("div", { id: "viewer-obs-switch", class: "obs-switch", hidden: true })
+        // The superposition scene's quick layer menu (views/scenemenu.js); hidden with one structure.
+        el("div", { id: "scene-menu", class: "scene-menu", hidden: true }),
+        el("div", { id: "viewer-obs-switch", class: "obs-switch", hidden: true }),
+        el("div", { id: "viewer-toolbar", class: "viewer-toolbar", role: "toolbar",
+          "aria-label": t("v_view_tools"), hidden: true })
       ]),
       el("aside", { id: "viewer-side", class: "viewer-side" })
     ]),
     el("p", { id: "viewer-status", class: "notice", hidden: true })
   ]));
   document.body.appendChild(m);
+  designInitModal(m, { t, el, clear, VIEW });
+  foldOnOutsideClick(m.querySelector("#scene-menu"));
   m.querySelector("#modal-close").addEventListener("click", closeModal);
   m.addEventListener("keydown", ev => {
     if (ev.key === "Escape") { ev.preventDefault(); closeModal(); return; }
@@ -378,10 +396,17 @@ async function openModal(pdb, observationId, focusResidue, opts) {
   /* Overlays belong to the stage VIEW.open is about to destroy and rebuild, so they are forgotten
      here rather than removed - the components are already going. Opening a second structure while
      the modal stays open, which changing the address does, comes through here too. */
-  ALIGN.reset();
+  ALIGN.reset(); resetLocalUpload(); resetSceneMenu(); SCENE.reset();
   activeStructure = null; baseToggles = null;
-  interactionPanelOpen = false;
-  surfacePanelOpen = false;
+  /* The previous structure's side panel and layer menu are cleared before the new one loads. Left in
+     place they stayed usable during the load, and a structure superposed from them landed on the
+     scene being torn down and vanished without a message. */
+  clear(document.getElementById("viewer-side"));
+  designResetLayout();
+  const menuHost = document.getElementById("scene-menu");
+  if (menuHost) { clear(menuHost); menuHost.hidden = true; }
+  const toolHost = document.getElementById("viewer-toolbar");
+  if (toolHost) { clear(toolHost); toolHost.hidden = true; }
   // the viewport is visible now; the viewer resizes only after this point
   const meta = await VIEW.open(document.getElementById("viewport"), pdb, observationId,
     msg => { st.textContent = msg; st.hidden = !msg; });
@@ -389,6 +414,8 @@ async function openModal(pdb, observationId, focusResidue, opts) {
   updateModalTitle(meta);
   if (focusResidue && !VIEW.isResidueSelected(focusResidue.chain, focusResidue.seq))
     VIEW.toggleResidue(focusResidue.chain, focusResidue.seq);
+  // A residue picked from the pocket table opens on that residue, not on the whole pocket.
+  if (focusResidue) VIEW.frameResidue(focusResidue.chain, focusResidue.seq);
   // Opening straight into the whole receptor is one fetch and one reframe; both are skipped on
   // the ordinary path, so a reader who came for the pocket pays nothing for this.
   if (wholeReceptor) { await ensureResidueTable(meta); VIEW.frameReceptor(); }
@@ -461,10 +488,8 @@ function closeModal() {
   const m = document.getElementById("modal");
   if (!m || m.hidden) return;
   VIEW.close();
-  ALIGN.reset();
+  ALIGN.reset(); resetLocalUpload(); resetSceneMenu(); SCENE.reset();
   activeStructure = null; baseToggles = null;
-  interactionPanelOpen = false;
-  surfacePanelOpen = false;
   m.hidden = true;
   document.body.classList.remove("modal-open");
   setBackgroundInert(false);
@@ -482,14 +507,31 @@ function closeModal() {
    one of them. The choice is offered in three places now - the modal title, the side panel and an
    overlay on the viewer - so they all route through here and refresh each other. */
 function applyObservation(meta, id) {
-  VIEW.setObservation(id); baseToggles = null;   // setObservation puts every layer back to default
+  /* setObservation puts every layer back to default. The reader's display choices - cartoon, side
+     chains, labels - are about how they like to look, not about one ligand, so they carry over to
+     the next ligand and back (owner review, 2026-11-30: turned off, they came back on). */
+  const keep = baseToggles && { cartoon: baseToggles.cartoon, contacts: baseToggles.contacts,
+                                motifLabels: baseToggles.motifLabels };
+  VIEW.setObservation(id); baseToggles = null;
+  if (keep) {
+    const bt = baseToggleState();
+    if (keep.cartoon === false) { bt.cartoon = false; VIEW.toggles.cartoon(false); }
+    if (keep.contacts === false) { bt.contacts = false; VIEW.toggles.contacts(false); }
+    if (keep.motifLabels === false) { bt.motifLabels = false; VIEW.toggles.motifLabels(false); }
+  }
   const status = VIEW.statusMessage(), node = document.getElementById("viewer-status");
   node.textContent = status; node.hidden = !status;
   navigate(Object.assign({}, parseRoute(), { observation:id }), true);
   updateModalTitle(meta); buildViewerSide(meta); buildObservationSwitch(meta);
 }
 function observationList(meta) { return meta.observations || []; }
-function observationText(o) { return V.plainName(o.ligand_name || o.ligand_entity_id) + " - " + o.ligand_role; }
+/* "Carazolol - Inverse agonist": the ligand's mode in words, and nothing after the name where the
+   source gives none ("TRV023 - unresolved" read as a fault, and the role was a pipeline identifier). */
+function observationMode(o) {
+  const m = o.binding_mode;
+  return m && !["unknown", "Not specified", "unresolved"].includes(m) ? " - " + ligandClassLabel(m) : "";
+}
+function observationText(o) { return V.plainName(o.ligand_name || o.ligand_entity_id) + observationMode(o); }
 /* An observation with no coordinates or no atom selection stays in the list - it is a real
    annotation - but it is labelled, so switching to it does not look like a broken viewer. */
 function observationDrawable(o) {
@@ -529,12 +571,6 @@ let activeStructure = null;
 /* The base structure's layer toggles, carried across rebuilds of the panel. Forgotten whenever the
    viewer goes back to its defaults: a new structure, the modal closing, Reset view. */
 let baseToggles = null;
-/* Whether the interaction layers are showing. Held outside buildViewerSide because that function
-   rebuilds the panel from scratch - switching to the whole receptor, changing observation, changing
-   language - and a disclosure that closes itself every time is one the reader has to keep
-   reopening while the layers it controls are still on. */
-let interactionPanelOpen = false;
-let surfacePanelOpen = false;
 function activePdb(meta) {
   const want = String(activeStructure || "").toUpperCase();
   if (want && want !== String(meta.pdb_id).toUpperCase() && !ALIGN.isOverlaid(want))
@@ -554,81 +590,412 @@ document.addEventListener("click", e => {
     for (const pop of document.querySelectorAll(".colour-pop")) pop.hidden = true;
 });
 
-/* The strip that switches between the structures in the scene. Only drawn once there is more than
-   one - with nothing superposed it would be a control with a single option. */
-function buildStructureSwitch(meta, onChange) {
-  if (!ALIGN.hasOverlays()) return null;
-  const active = activePdb(meta);
-  const strip = el("div", { class:"structure-switch", role:"group",
-    "aria-label":t("v_active_structure") });
-  strip.appendChild(el("span", { class:"structure-switch-label", text:t("v_active_structure") }));
-  const chip = (pdb, colour, label, isBase) => {
-    const isActive = pdb === active;
-    const b = el("button", { class:"structure-chip" + (isActive ? " selected" : ""), type:"button",
-      "aria-pressed":isActive ? "true" : "false", title:label,
-      onclick:() => { activeStructure = pdb; onChange(); } });
-    const sw = el("i", { class:"structure-chip-swatch" });
-    sw.style.background = colour;
-    b.appendChild(sw);
-    b.appendChild(el("span", { text:pdb }));
-    /* The structure's colour can be chosen - three agonist structures green and two antagonists
-       orange, for instance. A row of fixed colours covers most choices in one click; "+" opens the
-       system picker for anything else. The structure is repainted once, when a colour is chosen,
-       not on every movement of the picker - repainting five structures per mouse move is what
-       made the first version stutter. */
-    const apply = hex => {
-      if (isBase) ALIGN.setBaseColour(hex); else ALIGN.setOverlayColour(pdb, hex);
-      onChange();
-    };
-    const custom = el("input", { type:"color", class:"structure-colour-custom", value:colour,
-      tabindex:"-1", "aria-hidden":"true", onchange:e => apply(e.target.value) });
-    const pop = el("div", { class:"colour-pop", hidden:true, role:"group",
-      "aria-label":t("v_colour_pick", { pdb }) }, [
-      ...PRESET_COLOURS.map(([hex, name]) => {
-        const c = el("button", { type:"button", class:"colour-preset" +
-          (hex.toLowerCase() === colour.toLowerCase() ? " selected" : ""),
-          title:t(name), "aria-label":t(name), onclick:() => apply(hex) });
-        c.style.background = hex;
-        return c;
-      }),
-      el("button", { type:"button", class:"colour-preset colour-add", text:"+",
-        title:t("v_colour_custom"), "aria-label":t("v_colour_custom"),
-        onclick:() => custom.click() }),
-      custom]);
-    const well = el("button", { type:"button", class:"structure-colour",
-      title:t("v_colour_pick", { pdb }), "aria-label":t("v_colour_pick", { pdb }),
-      "aria-expanded":"false", onclick:e => {
-        e.stopPropagation();
-        for (const other of document.querySelectorAll(".colour-pop")) if (other !== pop) other.hidden = true;
-        pop.hidden = !pop.hidden; well.setAttribute("aria-expanded", pop.hidden ? "false" : "true");
-        /* The palette is fixed so the scrolling side panel cannot clip it, which means it is placed
-           here rather than by the stylesheet. Kept inside the window on both axes: at the right
-           edge the five-column grid would otherwise run off screen, and low down it opens upwards. */
-        if (!pop.hidden) {
-          pop.style.visibility = "hidden";
-          const r = well.getBoundingClientRect(), box = pop.getBoundingClientRect(), gap = 4;
-          const below = r.bottom + gap, fits = below + box.height <= window.innerHeight - gap;
-          pop.style.left = Math.max(gap, Math.min(r.left, window.innerWidth - box.width - gap)) + "px";
-          pop.style.top = (fits ? below : Math.max(gap, r.top - box.height - gap)) + "px";
-          pop.style.visibility = "";
-        }
-      } });
-    well.style.background = colour;
-    return el("span", { class:"structure-chip-wrap" }, [b, well, pop]);
+/* A structure's colour, chosen from its row in the superposition list - three agonist structures green
+   and two antagonists orange, for instance. The well shows the colour with a ▾, so it reads as
+   something that opens; the palette is a row of fixed colours, and "+" opens the system picker for
+   anything else. The structure is repainted once, when a colour is chosen, not on every movement of
+   the picker. (This used to sit in an "Active structure" strip above the panel, which repeated the
+   list below it; the list rows now make a structure active and carry its colour.) */
+function colourPicker(pdb, colour, isBase, onChange) {
+  const apply = hex => {
+    if (isBase) ALIGN.setBaseColour(hex); else ALIGN.setOverlayColour(pdb, hex);
+    onChange();
   };
-  strip.appendChild(chip(String(meta.pdb_id).toUpperCase(), ALIGN.baseColour(),
-    V.plainName(meta.receptor_name || ""), true));
-  for (const row of ALIGN.overlayList())
-    strip.appendChild(chip(row.pdb, "#" + row.colour.toString(16).padStart(6, "0"),
-      V.plainName(row.name || ""), false));
-  return strip;
+  const custom = el("input", { type:"color", class:"structure-colour-custom", value:colour,
+    tabindex:"-1", "aria-hidden":"true", onchange:e => apply(e.target.value) });
+  const pop = el("div", { class:"colour-pop", hidden:true, role:"group",
+    "aria-label":t("v_colour_pick", { pdb }) }, [
+    ...PRESET_COLOURS.map(([hex, name]) => {
+      const c = el("button", { type:"button", class:"colour-preset" +
+        (hex.toLowerCase() === colour.toLowerCase() ? " selected" : ""),
+        title:t(name), "aria-label":t(name), onclick:e => { e.stopPropagation(); apply(hex); } });
+      c.style.background = hex;
+      return c;
+    }),
+    el("button", { type:"button", class:"colour-preset colour-add", text:"+",
+      title:t("v_colour_custom"), "aria-label":t("v_colour_custom"),
+      onclick:e => { e.stopPropagation(); custom.click(); } }),
+    custom]);
+  const swatch = el("i", { class:"structure-colour-swatch" });
+  swatch.style.background = colour;
+  const well = el("button", { type:"button", class:"structure-colour",
+    title:t("v_colour_pick", { pdb }), "aria-label":t("v_colour_pick", { pdb }), "aria-haspopup":"true",
+    "aria-expanded":"false", onclick:e => {
+      e.stopPropagation();
+      for (const other of document.querySelectorAll(".colour-pop")) if (other !== pop) other.hidden = true;
+      pop.hidden = !pop.hidden; well.setAttribute("aria-expanded", pop.hidden ? "false" : "true");
+      /* The palette is fixed so the scrolling side panel cannot clip it, which means it is placed
+         here rather than by the stylesheet. Kept inside the window on both axes: at the right edge
+         the grid would otherwise run off screen, and low down it opens upwards. */
+      if (!pop.hidden) {
+        pop.style.visibility = "hidden";
+        const r = well.getBoundingClientRect(), box = pop.getBoundingClientRect(), gap = 4;
+        const below = r.bottom + gap, fits = below + box.height <= window.innerHeight - gap;
+        pop.style.left = Math.max(gap, Math.min(r.left, window.innerWidth - box.width - gap)) + "px";
+        pop.style.top = (fits ? below : Math.max(gap, r.top - box.height - gap)) + "px";
+        pop.style.visibility = "";
+      }
+    } }, [swatch, el("span", { class:"structure-colour-caret", "aria-hidden":"true", text:"▾" })]);
+  return el("span", { class:"structure-chip-wrap" }, [well, pop]);
+}
+
+/* The layers the layer menu offers, read and written for any structure on screen - the base
+   structure's through VIEW (and baseToggles, which outlives a rebuild of the side panel), an
+   overlay's through ALIGN. The menu holds no state of its own. */
+const BASE_DEFAULTS = { cartoon: true, ligand: true, contacts: true, motifs: false, motifLabels: true,
+  surface: false, surfaceReceptor: false, surfaceLigand: false, lines: false, allLigands: false,
+  ions: false, aux: false, spin: false, lipids: false, transducer: false };
+/* Whether the base structure has anything to draw on a layer: no ligand, contacts or contact labels in
+   an apo structure or an observation without a ligand. */
+function baseHasLigand(meta) {
+  const cur = (meta.observations || []).find(o => o.observation_id === VIEW.currentObservation());
+  return meta.apo_status !== "confirmed_apo" && !!(cur && cur.ligand_selection);
+}
+function baseToggleState() {
+  if (!baseToggles) baseToggles = Object.assign({}, BASE_DEFAULTS, VIEW.surfaceState(),
+                                                { ligand: VIEW.ligandIsShown() });
+  return baseToggles;
+}
+/* One structure's layers: its live state, and whether it has anything to draw on each. */
+function baseLayer(meta, layer) {
+  const lig = baseHasLigand(meta), shown = VIEW.ligandIsShown(), ix = VIEW.interactionLayerState();
+  const bt = baseToggles || BASE_DEFAULTS;
+  switch (layer) {
+    case "shown": return { checked: VIEW.isVisible(), available: true };
+    case "cartoon": return { checked: VIEW.cartoonShown(), available: true };
+    case "sidechains": return { checked: !!bt.contacts, available: lig };
+    case "labels": return { checked: !!bt.motifLabels, available: lig };
+    case "ligand": return { checked: shown, available: lig };
+    // On exactly when some interaction type is chosen for this structure (scene.js).
+    case "interactions": return { checked: SCENE.hasContactTypes(meta.pdb_id), available: lig && shown };
+    case "inter": return { checked: !!ix.inter, available: true };
+    case "intra": return { checked: !!ix.intra, available: true };
+    case "waterIons": return { checked: !!ix.waterIon, available: VIEW.hasWatersOrIons() };
+    // The distance text belongs to the protein-ligand lines; with them off there is none to show.
+    case "distances": return { checked: VIEW.distancesShown(),
+                               available: lig && shown && SCENE.hasContactTypes(meta.pdb_id) };
+    case "surfaceReceptor": return { checked: !!VIEW.surfaceState().surfaceReceptor, available: lig };
+    case "surfaceLigand": return { checked: !!VIEW.surfaceState().surfaceLigand, available: lig };
+    case "waters": return { checked: VIEW.watersShown(), available: VIEW.hasWaters() };
+    case "lipids": return { checked: !!bt.lipids, available: VIEW.hasLipids() };
+    case "transducer": return { checked: !!bt.transducer, available: VIEW.hasTransducer() };
+    case "dimer": return { checked: VIEW.dimerShown(), available: VIEW.hasDimer() };
+  }
+  return { checked: false, available: false };
+}
+function overlayLayer(id, layer) {
+  if (layer === "shown") return { checked: ALIGN.isVisible(id), available: true };
+  const st = ALIGN.layerState(id) || {};
+  let available = ALIGN.layerAvailable(id, layer);
+  if (layer === "interactions") return { checked: SCENE.hasContactTypes(id), available };
+  if (layer === "distances") available = available && SCENE.hasContactTypes(id);
+  return { checked: !!st[layer], available };
+}
+function setBaseLayer(meta, layer, on, value) {
+  const bt = baseToggleState();
+  switch (layer) {
+    case "shown": VIEW.setVisible(on); return;
+    case "cartoon": bt.cartoon = on; VIEW.toggles.cartoon(on); return;
+    case "sidechains": bt.contacts = on; VIEW.toggles.contacts(on); return;
+    case "labels": bt.motifLabels = on; VIEW.toggles.motifLabels(on); return;
+    case "ligand": bt.ligand = on; VIEW.toggles.ligand(on); return;
+    case "waters": VIEW.toggles.waters(on); return;
+    case "ligandMode": VIEW.toggles.ligandMode(value); return;
+    // The protein-ligand layer only; the helical layers keep whatever the reader chose.
+    // The layer is the chosen interaction types (scene.js): switching it as a whole means all or none.
+    case "interactions": bt.lines = on; SCENE.applyContactPreset(meta.pdb_id, on ? "all" : "none"); return;
+    case "distances": VIEW.setDistances(on); return;
+    case "inter": case "intra":
+      // Grouped by helix, and only the numbering table says which helix a residue is in: loaded
+      // before the layer goes on, or it would draw nothing.
+      if (!on) { VIEW.setInteractionLayer(layer, false); return; }
+      return ensureResidueTable(meta).then(() => { VIEW.setInteractionLayer(layer, true); });
+    case "waterIons": VIEW.setInteractionLayer("waterIon", on); return;
+    case "surfaceReceptor": case "surfaceLigand":
+      bt[layer] = on; bt.surface = bt.surfaceReceptor || bt.surfaceLigand; VIEW.toggles[layer](on); return;
+    case "dimer": VIEW.toggles.dimer(on); return;
+    case "lipids": case "transducer": {
+      bt[layer] = on;
+      const r = VIEW.toggles[layer](on);
+      return r && typeof r.then === "function" ? r : undefined;
+    }
+  }
+}
+function setOverlayLayer(id, layer, on) {
+  if (layer === "interactions") { SCENE.applyContactPreset(id, on ? "all" : "none"); return; }
+  if (layer === "shown") ALIGN.setVisible(id, on); else ALIGN.setLayer(id, layer, on);
+}
+/* The groups of one structure's menu, in reading order. The helical interaction layers, the lipids
+   and the transducer exist only for the base structure, so an overlay's menu does not list them. */
+function sceneGroups(meta, id, many) {
+  const baseId = String(meta.pdb_id).toUpperCase();
+  const isBase = id === baseId;
+  const st = layer => isBase ? baseLayer(meta, layer) : overlayLayer(id, layer);
+  const item = (layer, label, extra) => Object.assign({ layer, label, kind: "check" }, st(layer), extra || {});
+  const groups = [];
+  groups.push({ title: t("scene_group_structure"), items: [
+    ...(many ? [item("shown", t("scene_shown"))] : []),
+    item("cartoon", t("scene_cartoon")), item("sidechains", t("v_side_chains")), item("labels", t("scene_labels"))] });
+  const ligandItems = [item("ligand", t("v_ligand"))];
+  if (isBase && baseHasLigand(meta) && VIEW.isPolymerLigand()) {
+    const mode = VIEW.ligandModeNow();
+    for (const [value, label] of [["cartoon", "v_ligand_cartoon"], ["licorice", "v_ligand_licorice"]])
+      ligandItems.push({ layer: "ligandMode", value, kind: "radio", label: t(label), checked: mode === value,
+                         available: VIEW.ligandIsShown() });
+  }
+  if (isBase) ligandItems.push(item("waters", t("scene_waters", { n: VIEW.waterCount() }),
+    { hint: t(VIEW.hasWaters() ? "v_waters_hint" : "v_waters_none") }));
+  groups.push({ title: t("scene_group_ligand"), items: ligandItems });
+  groups.push({ title: t("scene_group_interactions"), items: [
+    /* Protein-ligand opens its own panel - presets and interaction types - and is on exactly when some
+       type is chosen: one control, so a type ticked is a type seen. */
+    { layer: "ligandix", kind: "submenu", label: t("v_interactions_ligand"), hint: t("v_interactions_ligand_hint"),
+      available: st("interactions").available, checked: SCENE.hasContactTypes(id), note: contactSummary([id]) },
+    ...(isBase ? [item("inter", t("v_interactions_inter"), { hint: t("v_interactions_inter_hint") }),
+                  item("intra", t("v_interactions_intra"), { hint: t("v_interactions_intra_hint") }),
+                  item("waterIons", t("v_interactions_waterions"), { hint: t("v_interactions_waterions_hint") })] : []),
+    item("distances", t("scene_distances"))] });
+  groups.push({ title: t("scene_group_surfaces"), items: [
+    item("surfaceReceptor", t("v_surface_receptor")), item("surfaceLigand", t("v_surface_ligand"))] });
+  if (isBase) groups.push({ title: t("scene_group_partners"), items: [
+    item("lipids", t("scene_lipids"), { hint: t(VIEW.hasLipids() ? "v_lipids_hint" : "v_lipids_none") }),
+    item("transducer", t("v_transducer_layer"), { hint: VIEW.hasTransducer()
+      ? t("v_transducer_hint", { chains: VIEW.transducerSummary() }) : t("v_transducer_none") }),
+    item("dimer", t("v_dimer_layer"), { hint: VIEW.hasDimer()
+      ? t("v_dimer_hint", { chains: VIEW.dimerSummary() }) : t("v_dimer_none") })] });
+  return groups;
+}
+/* "All structures": the layers every structure can carry, each counted over the structures that
+   have it and switched only on those. */
+const ALL_LAYERS = [
+  ["scene_group_structure", [["shown", "scene_shown"], ["cartoon", "scene_cartoon"], ["sidechains", "v_side_chains"],
+                             ["labels", "scene_labels"]]],
+  ["scene_group_ligand", [["ligand", "v_ligand"]]],
+  ["scene_group_interactions", [["ligandix", "v_interactions_ligand"], ["distances", "scene_distances"]]],
+  ["scene_group_surfaces", [["surfaceReceptor", "v_surface_receptor"], ["surfaceLigand", "v_surface_ligand"]]]];
+function sceneIds(meta) {
+  return [String(meta.pdb_id).toUpperCase(), ...ALIGN.overlayList().map(r => r.pdb)];
+}
+function layerOf(meta, id, layer) {
+  return id === String(meta.pdb_id).toUpperCase() ? baseLayer(meta, layer) : overlayLayer(id, layer);
+}
+function allGroups(meta) {
+  const ids = sceneIds(meta);
+  return ALL_LAYERS.map(([title, layers]) => ({ title: t(title), items: layers.map(([layer, label]) => {
+    if (layer === "ligandix") {
+      const able = ids.filter(id => layerOf(meta, id, "interactions").available);
+      const on = able.filter(id => SCENE.hasContactTypes(id)).length;
+      return { layer, label: t(label), kind: "submenu", available: able.length > 0, note: contactSummary(able),
+               checked: !on ? false : on === able.length ? true : "mixed" };
+    }
+    const able = ids.map(id => layerOf(meta, id, layer)).filter(s => s.available);
+    const on = able.filter(s => s.checked).length;
+    return { layer, label: t(label), kind: "check", available: able.length > 0,
+             checked: !able.length ? false : on === able.length ? true : on === 0 ? false : "mixed" };
+  }) }));
+}
+function displayGroups() {
+  const items = [];
+  // Colour mode only means something with more than one structure, where each takes its own colour.
+  if (ALIGN.hasOverlays())
+    for (const [value, label] of [["structure", "scene_colour_structure"], ["element", "scene_colour_element"]])
+      items.push({ layer: "mode", value, kind: "radio", label: t(label), checked: SCENE.colourMode() === value,
+                   available: true });
+  return [{ title: "", items }];
+}
+/* The protein-ligand panel (third level, opened from Protein-ligand under a structure or All
+   structures): presets first, as actions, then one box per interaction type. For All structures a box
+   is ticked when every structure that can have the layer has the type, mixed when some do. */
+function ligandixTargets(meta, target) {
+  return target === "all"
+    ? sceneIds(meta).filter(id => layerOf(meta, id, "interactions").available) : [target];
+}
+function contactTypeGroups(meta, target) {
+  const ids = ligandixTargets(meta, target);
+  return [
+    { title: t("scene_contact_presets"), items: ["all", "hbond_ionic", "none"].map(name =>
+        ({ layer: "preset", value: name, kind: "action", label: t("scene_preset_" + name), available: ids.length > 0 })) },
+    { title: t("scene_contact_types"), items: SCENE.CONTACT_TYPES.map(([key]) => {
+        const on = ids.filter(id => SCENE.contactTypeOn(id, key)).length;
+        return { layer: "ctype", value: key, kind: "check", label: t("scene_ctype_" + key), available: ids.length > 0,
+                 checked: !ids.length || on === 0 ? false : on === ids.length ? true : "mixed" }; }) }];
+}
+/* What the Protein-ligand row says beside its arrow: off, all, or how many types. */
+function contactSummary(ids) {
+  const sizes = ids.map(id => SCENE.contactTypesOf(id).size);
+  if (!sizes.length || sizes.every(n => n === 0)) return t("scene_ix_off");
+  if (sizes.every(n => n === SCENE.CONTACT_TYPES.length)) return t("scene_preset_all");
+  if (new Set(sizes).size !== 1) return t("scene_ix_mixed");
+  return sizes[0] === 1 ? t("scene_ix_count_one") : t("scene_ix_count", { n: sizes[0] });
+}
+function setSceneItem(meta, id, layer, on, value) {
+  const baseId = String(meta.pdb_id).toUpperCase();
+  if (id.endsWith("|ligandix")) {
+    for (const x of ligandixTargets(meta, id.slice(0, -"|ligandix".length))) {
+      if (layer === "preset") SCENE.applyContactPreset(x, value);
+      else if (layer === "ctype") SCENE.setContactType(x, value, on);
+    }
+    return;
+  }
+  if (id === "display") {
+    if (layer === "mode") SCENE.setColourMode(value);
+    return;
+  }
+  if (id === "all") {
+    const waits = [];
+    for (const x of sceneIds(meta)) if (layerOf(meta, x, layer).available) {
+      const r = x === baseId ? setBaseLayer(meta, layer, on) : setOverlayLayer(x, layer, on);
+      if (r && r.then) waits.push(r);
+    }
+    return waits.length ? Promise.all(waits) : undefined;
+  }
+  return id === baseId ? setBaseLayer(meta, layer, on, value) : setOverlayLayer(id, layer, on);
+}
+function paintSceneMenu(meta) {
+  const host = document.getElementById("scene-menu");
+  if (!host) return;
+  const baseId = String(meta.pdb_id).toUpperCase();
+  const many = ALIGN.hasOverlays();
+  renderSceneMenu(host, {
+    ctx: designContext(meta),
+    rows: () => [{ id: baseId, label: meta.pdb_id, isBase: true, hidden: !VIEW.isVisible(),
+                   colour: many ? ALIGN.baseColour() : "#646a73" }]
+      .concat(ALIGN.overlayList().map(r => ({ id: r.pdb, label: r.pdb, isBase: false, hidden: !ALIGN.isVisible(r.pdb),
+        colour: "#" + r.colour.toString(16).padStart(6, "0") }))),
+    groups: id => id.endsWith("|ligandix") ? contactTypeGroups(meta, id.slice(0, -"|ligandix".length))
+      : id === "display" ? displayGroups()
+      : id === "all" ? allGroups(meta) : sceneGroups(meta, id, many),
+    set: (id, layer, on, value) => setSceneItem(meta, id, layer, on, value),
+    // Display holds the colour mode, which only means something with more than one structure.
+    hasDisplay: () => many,
+    changed: () => buildViewerSide(meta),
+  });
+}
+
+/* The view's own tools, on the canvas rather than in the side panel: the background (a sun / moon
+   switch), a snapshot of the 3D view, and the 2D diagram. The diagram takes whatever is on screen -
+   the structure being viewed, then each superposed one in the order it was added - so a three-way
+   superposition downloads as three panels side by side. */
+const ICON_SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><g stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></g></svg>';
+const ICON_MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/><path d="M17.6 3.2l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6z"/></svg>';
+const ICON_CAMERA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2l1.6-2.2h6.4L16.8 7H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 19H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 7z" fill="none" stroke-width="1.8"/><circle cx="12" cy="12.8" r="3.4" fill="none" stroke-width="1.8"/></svg>';
+function buildViewerToolbar() {
+  const host = document.getElementById("viewer-toolbar");
+  if (!host) return;
+  clear(host);
+  host.hidden = false;
+  /* One switch: the background is either dark or light. The track shows the sun on light and the moon
+     on dark; aria-checked is "dark background". */
+  const bg = el("button", { class: "theme-switch", type: "button", role: "switch",
+    "aria-label": t("v_background_switch") });
+  const paint = () => {
+    const dark = VIEW.currentBackground() === "black";
+    bg.setAttribute("aria-checked", dark ? "true" : "false");
+    bg.classList.toggle("is-dark", dark);
+    bg.title = dark ? t("v_background_black") : t("v_background_white");
+    bg.innerHTML = '<span class="theme-icon">' + (dark ? ICON_MOON : ICON_SUN) + '</span><span class="theme-knob"></span>';
+  };
+  bg.addEventListener("click", () => {
+    VIEW.setBackground(VIEW.currentBackground() === "black" ? "white" : "black");
+    paint();
+  });
+  paint();
+  const snap = el("button", { class: "canvas-tool", type: "button", "aria-label": t("v_snapshot"),
+    title: t("v_snapshot"), onclick: () => VIEW.snapshot() });
+  snap.innerHTML = ICON_CAMERA;
+  const diagram = el("button", { class: "canvas-tool canvas-tool-text", type: "button", text: "2D",
+    "aria-label": t("v_diagram"), title: t("v_diagram_hint"), onclick: ev => {
+      const specs = [VIEW.diagramSpec(), ...ALIGN.diagramSpecs()].filter(Boolean);
+      const name = specs.map(x => x.meta.pdb_id).join("-") + "-2d";
+      // Shift gives the vector original, which is what a figure needs and a PNG cannot be turned
+      // back into. The plain click stays a PNG because that is what most people want to look at.
+      const done = ev.shiftKey ? DIAGRAM.downloadSVG(specs, name) : DIAGRAM.downloadPNG(specs, name);
+      /* Said on the canvas, not only in the tooltip: a click that downloads nothing and changes nothing
+         visible reads as a broken button. The diagram sketches small molecules; a peptide or antibody
+         ligand has no such sketch. */
+      if (!done) {
+        const why = VIEW.isPolymerLigand() ? t("v_diagram_polymer") : t("v_diagram_none");
+        diagram.title = why; diagram.classList.add("is-empty");
+        note.textContent = why; note.hidden = false;
+        setTimeout(() => { diagram.title = t("v_diagram_hint"); diagram.classList.remove("is-empty");
+                           note.hidden = true; }, 4000);
+      }
+    } });
+  const note = el("span", { class: "canvas-tool-note", role: "status", hidden: true });
+  host.append(note, bg, snap, diagram);
+}
+
+/* "Focus on": one or more generic positions (6x51, or 6.51 as Ballesteros-Weinstein writes it) or
+   motif names (DRY, NPxxY, CWxP, PIF, ionic lock, sodium pocket, TM5-TM7 tyrosines). Confirmed, the
+   positions are marked on every structure on screen - each at its own residue there - the scene shows
+   only what is marked, and the camera goes to it. Clearing goes back to the pocket. */
+const FOCUS_MOTIFS = [[/^dry$/i, "DRY_region"], [/^npxxy$/i, "NPxxY_region"], [/^cwxp$/i, "CWxP_W6x48_switch"],
+  [/^pif$/i, "PIF_connector"], [/^ionic[\s_-]*lock$/i, "ionic_lock_pair"], [/^sodium([\s_-]*pocket)?$/i, "sodium_pocket_network"],
+  [/^(tm5[\s_-]*tm7[\s_-]*)?tyrosines?([\s_-]*network)?$/i, "TM5_TM7_tyrosine_network"],
+  [/^aromatic([\s_-]*pocket)?$/i, "aromatic_pocket"], [/^tm5[\s_-]*polar$/i, "tm5_polar"]];
+export function parseFocusQuery(text) {
+  const positions = new Set(), unknown = [];
+  // Multi-word motif names first, so "ionic lock" is not read as two unknown words.
+  let rest = " " + String(text || "").replace(/[,;]+/g, " ") + " ";
+  for (const [re, id] of FOCUS_MOTIFS) {
+    const src = re.source.replace(/^\^/, "").replace(/\$$/, "");
+    const words = new RegExp("\\s(" + src + ")(?=\\s)", "ig");
+    rest = rest.replace(words, () => { for (const p of VIEW.motifPositions(id) || []) positions.add(p); return " "; });
+  }
+  for (const tok of rest.split(/\s+/).filter(Boolean)) {
+    const m = /^(\d{1,2})[x.](\d{2,3})$/i.exec(tok);
+    if (m) positions.add(m[1] + "x" + m[2]); else unknown.push(tok);
+  }
+  return { positions: [...positions], unknown };
+}
+function buildFocusField(meta) {
+  const marked = VIEW.queryPositionList();
+  const input = el("input", { type: "search", class: "focus-input", spellcheck: "false",
+    placeholder: t("v_focus_placeholder"), "aria-label": t("v_focus_label"), value: marked.join(" ") });
+  const note = el("p", { class: "muted small focus-note", hidden: true, role: "status" });
+  const apply = async () => {
+    const { positions, unknown } = parseFocusQuery(input.value);
+    if (!positions.length) {
+      note.hidden = false; note.textContent = unknown.length ? t("v_focus_unknown", { list: unknown.join(", ") }) : "";
+      if (!unknown.length) clearFocus();
+      return;
+    }
+    await ensureResidueTable(meta);
+    VIEW.setQueryPositions(positions);
+    VIEW.setFocusSelection(true);
+    if (!VIEW.frameQuery() && ALIGN.hasOverlays()) ALIGN.frameAll();
+    // The scene shows what was asked for; the panel only speaks up about what it could not read.
+    note.hidden = !unknown.length;
+    note.textContent = unknown.length ? t("v_focus_unknown", { list: unknown.join(", ") }) : "";
+    paintSceneMenu(meta);
+  };
+  const clearFocus = () => {
+    input.value = "";
+    VIEW.setQueryPositions([]);
+    VIEW.setFocusSelection(false);
+    VIEW.focusPocket();
+    note.hidden = true;
+  };
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); apply(); } });
+  return el("div", { class: "focus-field" }, [
+    el("label", { class: "focus-label", text: t("v_focus_label") }),
+    el("div", { class: "focus-controls" }, [input,
+      el("button", { class: "btn small", type: "button", text: t("v_focus_go"), onclick: apply }),
+      el("button", { class: "btn small", type: "button", text: "×", title: t("v_focus_clear"),
+        "aria-label": t("v_focus_clear"), onclick: clearFocus })]),
+    note]);
 }
 
 function buildViewerSide(meta) {
   const side = document.getElementById("viewer-side");
   clear(side);
-  side.appendChild(el("h3", { text: meta.pdb_id + " - " + V.plainName(meta.receptor_name || "") }));
-  side.appendChild(el("p", { class: "muted small", text: meta.species + " · " +
+  paintSceneMenu(meta);
+  /* What the panel changes - the observation, the active structure, an overlay - changes what the layer
+     menu offers, so the menu is redrawn after any click here (a property, so rebuilding the panel does
+     not stack listeners). */
+  side.onclick = () => setTimeout(() => paintSceneMenu(meta), 0);
+  side.appendChild(el("h3", { class: "side-title", text: meta.pdb_id + " - " + V.plainName(meta.receptor_name || "") }));
+  side.appendChild(el("p", { class: "muted small side-meta", text: meta.species + " · " +
     (meta.experimental_method ? methodLabel(meta.experimental_method) : "") + " · " +
     (meta.resolution != null ? meta.resolution + " Å" : "") }));
   if ((meta.observations || []).length > 1) {
@@ -638,7 +1005,7 @@ function buildViewerSide(meta) {
     const sel = el("select", { class:"observation-native", "aria-label": t("observation"),
       onchange:e => selectObservation(e.target.value) });
     for (const o of meta.observations) sel.appendChild(el("option", { value: o.observation_id,
-      text: (o.ligand_name || o.ligand_entity_id) + " - " + o.ligand_role,
+      text: (o.ligand_name || o.ligand_entity_id) + observationMode(o),
       selected: o.observation_id === VIEW.currentObservation() }));
     const currentObservation = meta.observations.find(o =>
       o.observation_id === VIEW.currentObservation()) || meta.observations[0];
@@ -661,286 +1028,14 @@ function buildViewerSide(meta) {
   }
   const active = activePdb(meta);
   const onBase = active === String(meta.pdb_id).toUpperCase();
-  const switcher = buildStructureSwitch(meta, () => buildViewerSide(meta));
-  if (switcher) side.appendChild(switcher);
-  /* The base structure's toggles outlive a rebuild of this panel. Switching the active structure
-     to an overlay and back rebuilt the panel from defaults, so Side chains and Motif labels showed
-     as on while the scene had them off. Kept per loaded structure, so opening another starts fresh. */
-  const remembered = onBase ? baseToggles : null;
-  const on = remembered || { cartoon: true, ligand: true, contacts: true, motifs: false, motifLabels: true,
-    surface: false, surfaceReceptor:false, surfaceLigand:false, lines: true,
-    allLigands: false, ions: false, aux: false, spin: false, lipids: false, transducer: false };
-  if (onBase) baseToggles = on;
-  /* The layers an overlay carries. Anything outside this map is disabled and says why, because a
-     toggle that does nothing is worse than one that is visibly unavailable. */
-  const OVERLAY_LAYER = { cartoon:"cartoon", contacts:"sidechains", ligand:"ligand",
-    motifLabels:"labels", lines:"interactions" };
-  if (!onBase) {
-    const state = ALIGN.layerState(active) || {};
-    for (const [key, layer] of Object.entries(OVERLAY_LAYER)) on[key] = state[layer] !== false;
-    // Surfaces start off rather than on, so they are read straight rather than defaulted true.
-    on.surfaceReceptor = !!state.surfaceReceptor;
-    on.surfaceLigand = !!state.surfaceLigand;
-  } else {
-    Object.assign(on, VIEW.surfaceState());
-    // The panel is rebuilt whenever the active structure, an overlay or a colour changes; the
-    // ligand's visibility is read back rather than reset to shown.
-    on.ligand = VIEW.ligandIsShown();
-  }
-  on.surface = on.surfaceReceptor || on.surfaceLigand;
   const ctrl = el("div", { class: "viewer-tools" });
-  const add = (key, label, disabled) => {
-    const unsupported = !onBase && !OVERLAY_LAYER[key];
-    const b = el("button", { class: "viewer-tool", disabled: !!disabled || unsupported,
-      title: unsupported ? t("v_overlay_layer_unsupported", { pdb: active }) : null,
-      "aria-pressed": on[key] ? "true" : "false", text: label, onclick: () => {
-        on[key] = !on[key]; b.setAttribute("aria-pressed", on[key] ? "true" : "false");
-        if (onBase) VIEW.toggles[key](on[key]);
-        else ALIGN.setLayer(active, OVERLAY_LAYER[key], on[key]);
-      } });
-    ctrl.appendChild(b);
-    return b;
-  };
-  const apo = meta.apo_status === "confirmed_apo";
+  /* The layer switches - cartoon, side chains, labels, ligand, the three interaction layers,
+     surfaces, lipids, transducer - are in the layer menu over the canvas (views/scenemenu.js), for
+     every structure on screen at once. This row keeps the actions. */
   const cur = (meta.observations || []).find(o => o.observation_id === VIEW.currentObservation());
-  const hasLig = !!(cur && cur.ligand_selection);
-  add("cartoon", t("v_cartoon"));
-  add("motifLabels", t("v_motif_labels"));
-  // The contacting side chains were drawn unconditionally; a reader looking at ligand
-  // topology alone had no way to clear them.
-  add("contacts", t("v_side_chains"), apo || !hasLig);
-  // Membrane lipids and detergents: off by default, unavailable where the bundle carries none.
-  const lipidButton = add("lipids", t("v_lipids"), onBase && !VIEW.hasLipids());
-  if (onBase) lipidButton.title = t(VIEW.hasLipids() ? "v_lipids_hint" : "v_lipids_none");
-  // G protein and arrestin chains, loaded when asked for; not antibodies, nanobodies or fusions.
-  const transducerButton = add("transducer", t("v_transducer_layer"), onBase && !VIEW.hasTransducer());
-  if (onBase) transducerButton.title = VIEW.hasTransducer()
-    ? t("v_transducer_hint", { chains: VIEW.transducerSummary() }) : t("v_transducer_none");
-  /* Interactions is no longer one thing, so its button is a disclosure rather than a switch.
-     Clicking it opens the three layers it covers and changes nothing on screen: the ligand's
-     contacts, which is what this view was built for, and the two helical ones, which answer what
-     holds the bundle together rather than what binds. Making it a switch as well meant the first
-     click turned everything off before the panel could be seen. */
-  const interactionPanel = el("div", { class:"interaction-options", hidden:!interactionPanelOpen,
-    "aria-label":t("v_interactions") });
-  const anyInteraction = () => onBase
-    ? VIEW.anyInteractionLayer()
-    : ((ALIGN.layerState(active) || {}).interactions !== false);
-  const interactionsButton = el("button", { class:"viewer-tool disclosure", type:"button",
-    "aria-expanded":interactionPanelOpen ? "true" : "false",
-    "aria-pressed":anyInteraction() ? "true" : "false",
-    text:t("v_interactions") });
-  ctrl.appendChild(interactionsButton);
-  /* Inside the button row, not after it. The row wraps, and a panel appended to the side pane
-     landed below every other tool - far enough from the control that opened it that it read as a
-     separate thing. Given a full-width flex basis it breaks onto the line directly beneath its
-     own button instead. */
-  ctrl.appendChild(interactionPanel);
-  const INTERACTION_LAYERS = [
-    ["ligand", "v_interactions_ligand", "v_interactions_ligand_hint"],
-    ["inter",  "v_interactions_inter",  "v_interactions_inter_hint"],
-    ["intra",  "v_interactions_intra",  "v_interactions_intra_hint"]
-  ];
-  /* These three switches belong to a structure, not to the panel.
-   *
-   * They used to read and write viewer.js's module state whatever was selected, so switching to a
-   * superposed structure showed the base structure's answer: protein-ligand turned off, and that
-   * structure's contact lines still on screen because nothing had asked it to drop them. An overlay
-   * carries a single `interactions` layer covering exactly the protein-ligand case, so that is what
-   * the first switch drives; the two helical layers are grouped by helix from the base structure's
-   * numbering table and have no overlay equivalent, so they say so rather than pretending. */
-  function interactionState() {
-    if (onBase) return VIEW.interactionLayerState();
-    const state = ALIGN.layerState(active) || {};
-    return { ligand: state.interactions !== false, inter: false, intra: false };
-  }
-  function paintInteractionLayers() {
-    clear(interactionPanel);
-    const state = interactionState();
-    for (const [name, label, hint] of INTERACTION_LAYERS) {
-      // Only the ligand layer depends on there being a ligand; the helical ones describe the
-      // receptor and are as meaningful in an apo structure as in a bound one.
-      const overlayOnly = !onBase && name !== "ligand";
-      const unavailable = overlayOnly || (name === "ligand" && (apo || !hasLig || !on.ligand));
-      const b = el("button", { class:"viewer-tool interaction-option", type:"button",
-        disabled: unavailable,
-        "aria-pressed": state[name] && !unavailable ? "true" : "false",
-        title: overlayOnly ? t("v_overlay_layer_unsupported", { pdb: active }) : t(hint),
-        text:t(label),
-        onclick: async () => {
-          const next = !interactionState()[name];
-          if (!onBase) {
-            ALIGN.setLayer(active, "interactions", next);
-            on.lines = next;                 // the same layer the Lines switch drives
-            paintInteractionLayers();
-            interactionsButton.setAttribute("aria-pressed", next ? "true" : "false");
-            return;
-          }
-          // The helical layers are grouped by helix, and only the numbering table says which
-          // helix a residue is in. Loaded before the layer goes on, or it would draw nothing.
-          if (next && name !== "ligand") {
-            b.disabled = true;
-            await ensureResidueTable(meta);
-            b.disabled = false;
-          }
-          VIEW.setInteractionLayer(name, next);
-          paintInteractionLayers();
-          interactionsButton.setAttribute("aria-pressed",
-            VIEW.anyInteractionLayer() ? "true" : "false");
-        } });
-      interactionPanel.appendChild(b);
-    }
-  }
-  paintInteractionLayers();
-  interactionsButton.addEventListener("click", () => {
-    interactionPanelOpen = !interactionPanelOpen;
-    interactionPanel.hidden = !interactionPanelOpen;
-    interactionsButton.setAttribute("aria-expanded", interactionPanelOpen ? "true" : "false");
-    paintInteractionLayers();
-  });
-  let covalentButton = null;
-  let ligandPanel = null;
-  if (hasLig && VIEW.isPolymerLigand()) {
-    ligandPanel = el("div", { class:"ligand-options", hidden:true,
-      "aria-label":t("v_ligand") });
-    const ligandModeButton = (mode, label, selected) => el("button", {
-      class:"viewer-tool ligand-option", "aria-pressed":selected ? "true" : "false",
-      text:label, onclick:() => {
-        cartoonLigand.setAttribute("aria-pressed", mode === "cartoon" ? "true" : "false");
-        licoriceLigand.setAttribute("aria-pressed", mode === "licorice" ? "true" : "false");
-        VIEW.toggles.ligandMode(mode);
-      }
-    });
-    const cartoonLigand = ligandModeButton("cartoon", t("v_ligand_cartoon"), true);
-    const licoriceLigand = ligandModeButton("licorice", t("v_ligand_licorice"), false);
-    const ligandVisibility = el("button", { class:"viewer-tool ligand-visibility",
-      "aria-pressed":on.ligand ? "true" : "false", text:t(on.ligand ? "v_ligand_hide" : "v_ligand_show"),
-      onclick:() => {
-        on.ligand = !on.ligand;
-        ligandVisibility.setAttribute("aria-pressed", on.ligand ? "true" : "false");
-        ligandVisibility.textContent = t(on.ligand ? "v_ligand_hide" : "v_ligand_show");
-        cartoonLigand.disabled = !on.ligand;
-        licoriceLigand.disabled = !on.ligand;
-        /* The helical interaction layers describe the receptor, so hiding the ligand no longer
-           closes the whole control - it only makes the protein-ligand layer unavailable. */
-        paintInteractionLayers();
-        interactionsButton.setAttribute("aria-pressed",
-          VIEW.anyInteractionLayer() ? "true" : "false");
-        if (covalentButton) {
-          covalentButton.setAttribute("aria-pressed", on.ligand ? "true" : "false");
-          covalentButton.classList.toggle("selected", on.ligand);
-        }
-        // The ligand of whichever structure is active, like every other layer button here.
-        if (onBase) VIEW.toggles.ligand(on.ligand);
-        else ALIGN.setLayer(active, "ligand", on.ligand);
-      } });
-    ligandPanel.append(cartoonLigand, licoriceLigand, ligandVisibility);
-    const ligandButton = el("button", { class:"viewer-tool disclosure", "aria-expanded":"false",
-      text:t("v_ligand"), onclick:() => {
-        ligandPanel.hidden = !ligandPanel.hidden;
-        ligandButton.setAttribute("aria-expanded", ligandPanel.hidden ? "false" : "true");
-      } });
-    ctrl.appendChild(ligandButton);
-  } else {
-    const ligandButton = el("button", { class:"viewer-tool", disabled:apo || !hasLig,
-      "aria-pressed":hasLig && on.ligand ? "true" : "false",
-      text:t(on.ligand ? "v_ligand_hide" : "v_ligand_show"), onclick:() => {
-        on.ligand = !on.ligand;
-        ligandButton.setAttribute("aria-pressed", on.ligand ? "true" : "false");
-        ligandButton.textContent = t(on.ligand ? "v_ligand_hide" : "v_ligand_show");
-        /* The helical interaction layers describe the receptor, so hiding the ligand no longer
-           closes the whole control - it only makes the protein-ligand layer unavailable. */
-        paintInteractionLayers();
-        interactionsButton.setAttribute("aria-pressed",
-          VIEW.anyInteractionLayer() ? "true" : "false");
-        if (covalentButton) {
-          covalentButton.setAttribute("aria-pressed", on.ligand ? "true" : "false");
-          covalentButton.classList.toggle("selected", on.ligand);
-        }
-        // The ligand of whichever structure is active, like every other layer button here.
-        if (onBase) VIEW.toggles.ligand(on.ligand);
-        else ALIGN.setLayer(active, "ligand", on.ligand);
-      } });
-    ctrl.appendChild(ligandButton);
-  }
-  /* Like Interactions: this button opens the two surfaces it covers rather than switching them.
-     As a switch it did both at once, so the first click turned the surfaces on before the panel
-     that controls them could be read, and the reader had no way to ask for one without the other. */
-  const surfacePanel = el("div", { class:"surface-options", hidden:!surfacePanelOpen,
-    "aria-label":t("v_surface") });
-  const surfaceMaster = el("button", { class:"viewer-tool disclosure", type:"button",
-    disabled:apo || !hasLig, "aria-expanded":surfacePanelOpen ? "true" : "false",
-    "aria-pressed":on.surface ? "true" : "false", text:t("v_surface") });
-  const paintSurfaceMaster = () => {
-    on.surface = on.surfaceReceptor || on.surfaceLigand;
-    surfaceMaster.setAttribute("aria-pressed", on.surface ? "true" : "false");
-  };
-  /* Same fault as the interaction switches: these called viewer.js directly, so asking for a
-     ligand surface while a superposed structure was selected put the surface on the base structure
-     instead - and the button, whose state was a local reset on every rebuild, disagreed with the
-     scene as soon as the reader switched back. Both now go to the selected structure, and both read
-     their state from it. */
-  const surfaceOption = (key, label) => {
-    const b = el("button", { class:"viewer-tool surface-option",
-      "aria-pressed": on[key] ? "true" : "false",
-      text:label, onclick:() => {
-        on[key] = !on[key]; b.setAttribute("aria-pressed", on[key] ? "true" : "false");
-        if (onBase) VIEW.toggles[key](on[key]);
-        else ALIGN.setLayer(active, key, on[key]);
-        paintSurfaceMaster();
-      } });
-    surfacePanel.appendChild(b); return b;
-  };
-  surfaceOption("surfaceReceptor", t("v_surface_receptor"));
-  surfaceOption("surfaceLigand", t("v_surface_ligand"));
-  surfaceMaster.addEventListener("click", () => {
-    surfacePanelOpen = !surfacePanelOpen;
-    surfacePanel.hidden = !surfacePanelOpen;
-    surfaceMaster.setAttribute("aria-expanded", surfacePanelOpen ? "true" : "false");
-  });
-  ctrl.appendChild(surfaceMaster);
-  ctrl.appendChild(surfacePanel);
-  /* One switch rather than two buttons: the background is either dark or light, and two
-     separate controls made it look as though both could be off. */
-  const backgroundSwitch = el("button", { class:"viewer-switch", type:"button", role:"switch" },
-    [el("span", { class:"viewer-switch-label" }), el("span", { class:"viewer-switch-track" },
-      el("span", { class:"viewer-switch-knob" }))]);
-  const paintBackground = () => {
-    const dark = VIEW.currentBackground() === "black";
-    backgroundSwitch.setAttribute("aria-checked", dark ? "true" : "false");
-    backgroundSwitch.classList.toggle("is-on", dark);
-    backgroundSwitch.querySelector(".viewer-switch-label").textContent =
-      dark ? t("v_background_black") : t("v_background_white");
-    backgroundSwitch.setAttribute("aria-label", t("v_background_switch"));
-  };
-  backgroundSwitch.addEventListener("click", () => {
-    VIEW.setBackground(VIEW.currentBackground() === "black" ? "white" : "black");
-    paintBackground();
-  });
-  paintBackground();
-  ctrl.appendChild(backgroundSwitch);
-  ctrl.appendChild(el("button", { class: "viewer-tool", text: t("v_reset"),
+  ctrl.appendChild(el("button", { class: "viewer-tool viewer-tool-reset", text: t("v_reset"),
     onclick: () => { VIEW.resetView(); baseToggles = null; buildViewerSide(meta); } }));
-  ctrl.appendChild(el("button", { class: "viewer-tool", text: t("v_snapshot"),
-    onclick: () => VIEW.snapshot() }));
-  /* The 2D diagram. It takes whatever is on screen - the structure being viewed, then each
-     superposed one in the order it was added - so a three-way superposition downloads as three
-     panels side by side and needs no separate control of its own. */
-  const diagramButton = el("button", { class: "viewer-tool", text: t("v_diagram"),
-    onclick: (ev) => {
-      const specs = [VIEW.diagramSpec(), ...ALIGN.diagramSpecs()].filter(Boolean);
-      const name = specs.map(x => x.meta.pdb_id).join("-") + "-2d";
-      // Shift gives the vector original, which is what a figure needs and a PNG cannot be turned
-      // back into. The plain click stays a PNG because that is what most people want to look at.
-      const done = ev.shiftKey ? DIAGRAM.downloadSVG(specs, name)
-                               : DIAGRAM.downloadPNG(specs, name);
-      if (!done) {
-        diagramButton.textContent = t("v_diagram_none");
-        setTimeout(() => { diagramButton.textContent = t("v_diagram"); }, 2600);
-      }
-    } });
-  diagramButton.title = t("v_diagram_hint");
-  ctrl.appendChild(diagramButton);
+  buildViewerToolbar();
   /* The switch between the two residue lists. It sits with the other quick controls because that
      is where a reader is already looking when they decide the pocket is not the thing they came
      for; the framing follows, because a position on the intracellular end of TM6 is off screen
@@ -976,7 +1071,7 @@ function buildViewerSide(meta) {
     } });
   ctrl.appendChild(measureButton);
   side.appendChild(ctrl);
-  if (ligandPanel) side.appendChild(ligandPanel);
+  side.appendChild(buildFocusField(meta));
 
   side.appendChild(el("div", { class: "viewer-actions" }, [
     el("button", { class: "btn", text: t("v_pocket"), onclick: () => VIEW.focusPocket() })
@@ -989,9 +1084,11 @@ function buildViewerSide(meta) {
     const on = VIEW.isMeasuring();
     measureButton.setAttribute("aria-pressed", on ? "true" : "false");
     measureButton.classList.toggle("selected", on);
-    measureSection.hidden = !on;
+    // Kept measurements outlive measurement mode, so their list stays while any are kept.
+    const anyKept = VIEW.measureKeptList().length > 0;
+    measureSection.hidden = !on && !anyKept;
     clear(measureSection);
-    if (!on) return;
+    if (!on && !anyKept) return;
     measureSection.appendChild(el("h4", { class:"viewer-section-title", text:t("v_measure_title") }));
     const picks = VIEW.measureList();
     const result = VIEW.measureResult();
@@ -1018,7 +1115,7 @@ function buildViewerSide(meta) {
           title:t("v_measure_remove"), text:"×", onclick:() => VIEW.measureRemoveKept(r.id) })])));
       measureSection.appendChild(list);
     }
-    measureSection.appendChild(el("p", { class:"muted small",
+    if (on) measureSection.appendChild(el("p", { class:"muted small",
       text: VIEW.measureFull() ? t("v_measure_full") : t("v_measure_hint") }));
     if (picks.length) {
       const list = el("ol", { class:"measure-picks" });
@@ -1093,8 +1190,8 @@ function buildViewerSide(meta) {
   VIEW.setMeasureMode(VIEW.isMeasuring(), () => paintMeasure());
 
   // The residue list is what a reader works with; the motif shortcuts sit under it.
-  const contactSection = el("div", { class: "viewer-section" });
-  const motifSection = el("div", { class: "viewer-section" });
+  const contactSection = el("div", { class: "viewer-section contact-section" });
+  const motifSection = el("div", { class: "viewer-section motif-section" });
   const motifs = VIEW.motifGroups();
   if (motifs.length || VIEW.hasCovalentBond()) {
     motifSection.appendChild(el("h4", { class: "viewer-section-title", text: t("v_motif_shortcuts") }));
@@ -1123,15 +1220,16 @@ function buildViewerSide(meta) {
       list.appendChild(el("div", { class:"motif-group-title group-covalent",
         text:t("v_group_covalent") }));
       const row = el("div", { class:"motif-group-row" });
-      const b = el("button", { class:"motif-button covalent-button selected",
-        "aria-pressed":"true", text:t("v_covalent_toggle"), onclick:() => {
+      // Hiding the ligand hides its covalent bond too; the panel is rebuilt after either changes.
+      const shown = VIEW.ligandIsShown();
+      const b = el("button", { class:"motif-button covalent-button" + (shown ? " selected" : ""),
+        "aria-pressed":shown ? "true" : "false", text:t("v_covalent_toggle"), onclick:() => {
           const on = b.getAttribute("aria-pressed") !== "true";
           b.setAttribute("aria-pressed", on ? "true" : "false");
           b.classList.toggle("selected", on);
           VIEW.toggles.covalent(on);
         } });
       row.appendChild(b); list.appendChild(row);
-      covalentButton = b;
     }
     for (const group of ["ligand", "activation", "structural"]) {
       const rows = motifs.filter(m => m.group === group);
@@ -1191,18 +1289,26 @@ function buildViewerSide(meta) {
   }
   paintFocus();
 
-  const contacts = VIEW.contactResidues();
+  /* The binding-site list of the active structure: the base structure's from its observation, an
+     overlay's its own. It used to list the base structure's whatever was active, while the
+     whole-receptor grid beside it followed the active structure. */
+  const contacts = onBase ? VIEW.contactResidues() : ALIGN.contactList(active);
+  const isPicked = r => onBase ? VIEW.isResidueSelected(r.chain, r.seq)
+                               : ALIGN.isOverlayResidueSelected(active, r.chain, r.seq);
+  const pick = r => onBase ? VIEW.toggleResidue(r.chain, r.seq)
+                           : ALIGN.toggleOverlayResidue(active, r.chain, r.seq);
   if (wholeReceptor) {
     buildReceptorColumns(contactSection, meta, paintFocus);
   } else if (contacts.length) {
-    contactSection.appendChild(el("h4", { class: "viewer-section-title", text: t("v_contact_list") }));
+    contactSection.appendChild(el("h4", { class: "viewer-section-title",
+      text: t("v_contact_list") + (ALIGN.hasOverlays() ? " - " + active : "") }));
     contactSection.appendChild(el("p", { class: "muted small", text: t("v_click_hint") }));
     const list = el("div", { class: "residue-picker" });
     for (const r of contacts) {
-      const initiallySelected = VIEW.isResidueSelected(r.chain, r.seq);
+      const initiallySelected = isPicked(r);
       const b = el("button", { class: "residue-button" + (initiallySelected ? " selected" : ""),
         "aria-pressed": initiallySelected ? "true" : "false", onclick: () => {
-          const selected = VIEW.toggleResidue(r.chain, r.seq);
+          const selected = pick(r);
           b.classList.toggle("selected", selected);
           b.setAttribute("aria-pressed", selected ? "true" : "false");
           paintFocus();
@@ -1235,12 +1341,25 @@ function buildViewerSide(meta) {
     legend.appendChild(legendRow("covalent", t("v_legend_covalent")));
   side.appendChild(legend);
   side.appendChild(el("p", { class: "viewer-hint", text: t("v_mouse_hint") }));
-  side.appendChild(el("a", { class: "btn link", href: meta.full_structure_url, target: "_blank",
+  side.appendChild(el("a", { class: "btn link side-source", href: meta.full_structure_url, target: "_blank",
     rel: "noopener", text: t("v_source") }));
   if (!meta.auxiliary_chains_included)
-    side.appendChild(el("p", { class: "muted small", text:
+    side.appendChild(el("p", { class: "muted small side-aux", text:
       (document.documentElement.lang === "tr" ? meta.auxiliary_note_tr : meta.auxiliary_note_en) ||
       meta.auxiliary_note_en }));
+  designLayoutSide(Object.assign(designContext(meta), { side }));
+}
+
+/* What a design module may use: the atlas's own modules and a few of this file's helpers. */
+function designContext(meta) {
+  return { meta, t, el, clear, getLang, VIEW, ALIGN, SCENE,
+    activePdb: () => activePdb(meta),
+    setActive: pdb => { activeStructure = pdb; if (VIEW.motifScope() !== null) VIEW.setMotifScope(pdb); buildViewerSide(meta); },
+    isWhole: () => wholeReceptor,
+    rebuild: () => buildViewerSide(meta),
+    paintLayers: () => paintSceneMenu(meta),
+    // The structure opened afresh on the same observation: overlays, layers, picks, focus all gone.
+    reopen: () => openModal(String(meta.pdb_id), VIEW.currentObservation()) };
 }
 
 /* The whole receptor, as seven columns - one helix each, read from the extracellular end down,
@@ -1282,7 +1401,7 @@ function buildReceptorColumns(container, meta, onSelectionChange) {
     const mutated = !!row.w;
     const title = [
       row.a + row.p,
-      row.c + ":" + row.n,
+      row.u ? row.a + row.u + " · PDB " + row.c + ":" + row.n : row.c + ":" + row.n,
       row.query ? t("v_whole_is_query") : null,
       row.contact ? t("v_whole_is_contact") : null,
       mutated ? t("v_whole_mutated", { wild:row.w, construct:row.a }) : null
@@ -1403,7 +1522,10 @@ async function render(r) {
       case "contactmap": node = await contactMap(main, r); break;
       case "evidence": node = await V.evidence(main, r.family, r.open === "1"); break;
       case "contacts": case "interfaces": case "motifs": case "compare":
-        navigate(r.family ? { family: r.family, view: "structures" } : { view: "landing" }, true); return;
+        // replaceState fires no hashchange, so the redirected route is rendered here; returning
+        // without it left a reader who followed an old link with an empty page.
+        navigate(r.family ? { family: r.family, view: "structures" } : { view: "landing" }, true);
+        return render(parseRoute());
       case "guide": node = await V.guide(main); break;
       case "methods": node = await V.methods(); break;
       case "sources": node = await V.sources(); break;
@@ -1466,14 +1588,36 @@ async function boot() {
   catch (e) { fatal(L.errorMessage(e)); return; }
   const m = L.getManifest();
   setupGlobalSearch();
-  // One short line that says what the build is and where the detail lives. The counts and the
-  // per-family validation matrix are shown in context - in Methods, in each family overview and
-  // in the review-gate panel beside the numbers they qualify - which is where a reader can act
-  // on them. A banner long enough to state everything is a banner nobody reads.
-  document.getElementById("prerelease").textContent = t("prerelease_notice");
-  document.title = m.atlas_title + " - " + m.version;
+  // No release banner (owner review, 2026-11-30): scope and limitations are stated in context, in
+  // Methods, in each family overview and beside the numbers they qualify.
+  document.title = m.atlas_title;
   onRoute(render);
   startRouter();
 }
 window.addEventListener("DOMContentLoaded", boot);
-window.__atlas = { diagnostics: () => VIEW.lifecycle.diagnostics(), cache: () => L.cacheStats() };
+window.__atlas = { diagnostics: () => VIEW.lifecycle.diagnostics(), cache: () => L.cacheStats(),
+  overlays: () => ALIGN.overlayDiagnostics(),
+  // Read-only, for the browser tests: whether receptor identification ran in a worker.
+  identifyWorker: () => IDENT.usesWorker(),
+  // For the browser tests only: a controlled workload / forced paths, and the last ranking's timing.
+  identifyTest: o => IDENT.setTestOptions(o || {}),
+  identifyLast: () => IDENT.lastRunInfo(),
+  // Read-only, for the browser tests: the names of the components on the current stage.
+  stageComponents: () => { const s = VIEW.lifecycle.getStage(); return s ? s.compList.map(c => c.name) : []; },
+  localExport: (id, kind) => kind === "pdb" ? ALIGN.localPdb(id) : ALIGN.localCsv(id),
+  // Read-only, for the browser tests: every representation in the scene, by component.
+  sceneReps: () => {
+    const describe = c => !c ? null : { name: c.name, visible: c.visible !== false,
+      reps: c.reprList.map(r => { const p = r.getParameters ? r.getParameters() : {};
+        const type = r.repr ? r.repr.type : r.name;
+        return { type, colorScheme: p.colorScheme, colorValue: p.colorValue,
+                 radiusScale: p.radiusScale, opacity: p.opacity, visible: r.visible !== false,
+                 labelVisible: p.labelVisible, sele: type === "contact" || type === "label" ? p.sele : undefined,
+                 // What was actually built, not that a representation exists: vertices in its buffers.
+                 vertices: type === "contact" ? ((r.repr && r.repr.bufferList) || []).reduce((n, b) => {
+                   const pos = b && b.geometry && b.geometry.attributes && b.geometry.attributes.position;
+                   return n + (pos ? pos.count : 0); }, 0) : undefined,
+                 labels: type === "label" && p.labelText ? Object.values(p.labelText) : undefined }; }) };
+    return { scene: SCENE.snapshot(), base: describe(VIEW.baseComponent()),
+             overlays: ALIGN.overlayList().map(o => Object.assign({ id: o.pdb }, describe(ALIGN.componentOf(o.pdb)))) };
+  } };

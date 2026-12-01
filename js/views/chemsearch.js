@@ -693,6 +693,7 @@ export function createSimilarityPanel(options) {
 
   const batchPdb = el("input", { type: "text", class: "sim-batch-pdb", spellcheck: "false",
     placeholder: t("sim_batch_pdb_placeholder") });
+  exampleOnTab(batchPdb, t("sim_batch_pdb_placeholder"));
   async function addPdbCodes() {
       const codes = batchPdb.value.toUpperCase().split(/[^0-9A-Z]+/).filter(x => x.length === 4);
       if (!codes.length) { batchStatus.textContent = t("sim_pdb_invalid"); return; }

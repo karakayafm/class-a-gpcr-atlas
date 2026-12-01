@@ -2288,7 +2288,7 @@
  },
  "schema": "lipid_overlay_index",
  "schema_version": "1.0.0",
- "generated": "2026-09-30",
+ "generated": "2026-11-30",
  "source": "RCSB PDB mmCIF (https://files.rcsb.org/download/<PDB>.cif.gz), CC0",
  "rule": "component reference membrane_lipid or detergent; heavy atom within 6.0 A of a receptor-chain heavy atom; not a component the structure counts as its ligand",
  "components": [

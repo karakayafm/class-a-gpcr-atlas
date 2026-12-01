@@ -2,26 +2,26 @@ cff-version: 1.2.0
 message: >-
   If you use this atlas, please cite it with the DOI below, together with the underlying data
   resources (RCSB PDB, GPCRdb, UniProt). The DOI resolves to the most recent release; each
-  release also has a DOI of its own if you need to cite one exactly. This is a pre-release beta:
-  it is not a curated or independently validated resource. The pipeline code and the web
+  release also has a DOI of its own if you need to cite one exactly. The pipeline code and the web
   interface were developed with AI assistance (OpenAI Codex, Anthropic Claude Code); the
   scientific decisions, curation and verification are the authors' own, and no AI system is an
   author of this work.
 title: "Class A GPCR Structure-Ligand Contact and Interface Atlas"
 abstract: >-
-  Atlas of 1358 experimentally determined Class A (rhodopsin-like) GPCR structures across 11
-  GPCRdb major families. Contains exact minimum heavy-atom receptor-ligand contacts at 4.0, 4.5
+  Atlas of 2173 experimentally determined Class A (rhodopsin-like) GPCR structures across 12
+  GPCRdb major families, including structures released in the PDB that GPCRdb has not annotated
+  yet, matched to their receptor by UniProt accession. Contains exact minimum heavy-atom receptor-ligand contacts at 4.0, 4.5
   and 5.0 Angstrom computed from deposited coordinates, residue-level GPCRdb generic numbering,
-  site-class-aware aggregation over 727 analysis units, and measurements over 8 core Class A
+  site-class-aware aggregation over 1013 analysis units, and measurements over 8 core Class A
   motifs. Small-molecule pockets and receptor-polymer interfaces are treated as separate analysis
   objects and never share a denominator. Generic positions can be queried across all receptors at
-  three scopes: the 21 microswitch positions, the 230 positions a ligand contacts, and all 376
+  three scopes: the 21 microswitch positions, the 267 positions a ligand contacts, and all 379
   positions GPCRdb assigns a structure-based number to. The atlas carries no functional pathway
-  activity data and no potency data of its own; reported affinities are relayed for 23 of its 578
+  activity data and no potency data of its own; reported affinities are relayed for 26 of its 857
   components, from the one BindingDB subset whose licence permits redistribution, and the interface
-  states that coverage rather than implying a value is missing where none was published. Scientific
-  claims have not been reviewed by a human curator: 189 review items remain open, and public-beta
-  pooled summaries are review-gated.
+  states that coverage rather than implying a value is missing where none was published. Every
+  review item the build raised has been decided by the authors against the source records and the
+  deposited coordinates.
 type: software
 authors:
   - family-names: "Karakaya"
@@ -33,16 +33,13 @@ authors:
     given-names: "Necla"
     affiliation: "Boğaziçi University"
     orcid: "https://orcid.org/0000-0003-3511-3139"
-version: "0.1.0-beta.2"
-date-released: "2026-08-12"
+version: "0.2.0"
+date-released: "2026-11-02"
 doi: "10.5281/zenodo.21901790"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.21901790"
     description: "Concept DOI - resolves to the most recent release"
-  - type: doi
-    value: "10.5281/zenodo.21901791"
-    description: "Version DOI - release 0.1.0-beta.2"
 repository-code: "https://github.com/karakayafm/class-a-gpcr-atlas"
 url: "https://karakayafm.github.io/class-a-gpcr-atlas/"
 license-url: "https://polyformproject.org/licenses/noncommercial/1.0.0"

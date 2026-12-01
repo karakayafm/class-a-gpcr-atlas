@@ -1,11 +1,41 @@
 {
  "schema": "receptor_copies_overlay",
  "schema_version": "1.0.0",
- "generated": "2026-09-30",
+ "generated": "2026-11-30",
  "source": "RCSB PDB entry and assembly records (data.rcsb.org GraphQL), UniProt entry names, CC0/CC BY",
  "rule": "chains of the receptor (bundle receptor entities, or any entity carrying the receptor's UniProt accession) contained in the PDB's first biological assembly; two or more is flagged",
  "note": "The viewer draws one receptor chain. A first assembly of a crystal structure is the depositor's or software's assignment and is not by itself evidence of a biological dimer.",
  "structures": {
+  "10TL": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "F",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "10TM": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "F",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "1F88": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "X-RAY DIFFRACTION"
+  },
   "1GZM": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 2,
@@ -16,25 +46,26 @@
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
   },
-  "1HZX": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
+  "22XC": {
+   "copies_asymmetric_unit": 3,
+   "copies_assembly_1": 3,
    "chains_assembly_1": [
-    "A",
-    "B"
+    "C",
+    "G",
+    "R"
    ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
+   "assembly_1_oligomeric_state": "hexameric",
+   "method": "ELECTRON MICROSCOPY"
   },
-  "1L9H": {
+  "23SO": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 2,
    "chains_assembly_1": [
-    "A",
-    "B"
+    "M",
+    "R"
    ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
+   "assembly_1_oligomeric_state": "heptameric",
+   "method": "ELECTRON MICROSCOPY"
   },
   "2G87": {
    "copies_asymmetric_unit": 2,
@@ -76,48 +107,8 @@
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
   },
-  "2Y00": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "A",
-    "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "2Y01": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "A",
-    "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "2Y02": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "A",
-    "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "2Y03": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "A",
-    "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "2Y04": {
-   "copies_asymmetric_unit": 2,
+  "2VT4": {
+   "copies_asymmetric_unit": 4,
    "copies_assembly_1": 2,
    "chains_assembly_1": [
     "A",
@@ -127,16 +118,6 @@
    "method": "X-RAY DIFFRACTION"
   },
   "3CAP": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "A",
-    "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "3OAX": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 2,
    "chains_assembly_1": [
@@ -156,22 +137,22 @@
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
   },
+  "3OE8": {
+   "copies_asymmetric_unit": 3,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "B",
+    "C"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "X-RAY DIFFRACTION"
+  },
   "3OE9": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 2,
    "chains_assembly_1": [
     "A",
     "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "4DAJ": {
-   "copies_asymmetric_unit": 4,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "C",
-    "D"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -206,52 +187,12 @@
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
   },
-  "4U15": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "A",
-    "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
   "5DGY": {
    "copies_asymmetric_unit": 4,
    "copies_assembly_1": 2,
    "chains_assembly_1": [
-    "B",
-    "D"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "5DHG": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
     "A",
-    "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "5DHH": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "A",
-    "B"
-   ],
-   "assembly_1_oligomeric_state": "dimeric",
-   "method": "X-RAY DIFFRACTION"
-  },
-  "5DSG": {
-   "copies_asymmetric_unit": 2,
-   "copies_assembly_1": 2,
-   "chains_assembly_1": [
-    "A",
-    "B"
+    "C"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -649,6 +590,16 @@
    "assembly_1_oligomeric_state": "tetrameric",
    "method": "X-RAY DIFFRACTION"
   },
+  "8W1Z": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
   "8WVX": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 2,
@@ -657,6 +608,56 @@
     "B"
    ],
    "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "8XQE": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "Q",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "heptameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "8XQI": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "8XQJ": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "8XWS": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "C",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "8XX7": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "C",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "decameric",
    "method": "ELECTRON MICROSCOPY"
   },
   "8Y69": {
@@ -668,14 +669,491 @@
    ],
    "assembly_1_oligomeric_state": "octameric",
    "method": "ELECTRON MICROSCOPY"
+  },
+  "8YNF": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "hexameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "8YU7": {
+   "copies_asymmetric_unit": 4,
+   "copies_assembly_1": 4,
+   "chains_assembly_1": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "8Z74": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9EAH": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9EAI": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9EAJ": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9KB9": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "hexameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9KHH": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "hexameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9KUW": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "Q",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9KUX": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "Q",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "trimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LQT": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LQU": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LQW": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LQX": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LQY": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LQZ": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LR2": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "Q",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "octameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LYC": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "hexameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9LYD": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "Q",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9M88": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9M8P": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9M8V": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "E"
+   ],
+   "assembly_1_oligomeric_state": "pentameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9MDU": {
+   "copies_asymmetric_unit": 4,
+   "copies_assembly_1": 4,
+   "chains_assembly_1": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9ME1": {
+   "copies_asymmetric_unit": 8,
+   "copies_assembly_1": 8,
+   "chains_assembly_1": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "I",
+    "K",
+    "L"
+   ],
+   "assembly_1_oligomeric_state": "hexadecameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9MEJ": {
+   "copies_asymmetric_unit": 4,
+   "copies_assembly_1": 4,
+   "chains_assembly_1": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "pentameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9MEN": {
+   "copies_asymmetric_unit": 4,
+   "copies_assembly_1": 4,
+   "chains_assembly_1": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "pentameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9MET": {
+   "copies_asymmetric_unit": 4,
+   "copies_assembly_1": 4,
+   "chains_assembly_1": [
+    "M",
+    "N",
+    "O",
+    "S"
+   ],
+   "assembly_1_oligomeric_state": "octameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9MEU": {
+   "copies_asymmetric_unit": 4,
+   "copies_assembly_1": 4,
+   "chains_assembly_1": [
+    "A",
+    "B",
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "dodecameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9MQK": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "pentameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9NOZ": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "C",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9NYX": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "B",
+    "D"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9PU5": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "F",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "decameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9PUD": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "F",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "decameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9Q3L": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9U5F": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9UWI": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9UWJ": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9UWL": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9UXU": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "R",
+    "r"
+   ],
+   "assembly_1_oligomeric_state": "octameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9UXX": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "R",
+    "r"
+   ],
+   "assembly_1_oligomeric_state": "octameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9VPM": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "Q",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "hexameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9VPN": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "Q",
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "hexameric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9W32": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9W33": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
+  },
+  "9XB1": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 2,
+   "chains_assembly_1": [
+    "A",
+    "B"
+   ],
+   "assembly_1_oligomeric_state": "dimeric",
+   "method": "ELECTRON MICROSCOPY"
   }
  },
  "asymmetric_unit_only": {
-  "1F88": {
+  "1HZX": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "1L9H": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -684,7 +1162,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -693,7 +1171,7 @@
    "copies_asymmetric_unit": 3,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "C"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -702,16 +1180,52 @@
    "copies_asymmetric_unit": 3,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "C"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
   },
-  "2VT4": {
-   "copies_asymmetric_unit": 4,
+  "2Y00": {
+   "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "D"
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "2Y01": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "2Y02": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "2Y03": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "2Y04": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -720,7 +1234,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -738,7 +1252,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -747,7 +1261,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -756,16 +1270,16 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
-   "assembly_1_oligomeric_state": "dimeric",
+   "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
   },
   "3AYM": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -774,13 +1288,13 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
   },
-  "3OE8": {
-   "copies_asymmetric_unit": 3,
+  "3OAX": {
+   "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
     "A"
@@ -792,7 +1306,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -801,7 +1315,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "A"
+    "B"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -810,7 +1324,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -819,7 +1333,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -828,7 +1342,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -837,7 +1351,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -846,7 +1360,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -855,7 +1369,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -869,11 +1383,20 @@
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
   },
+  "4DAJ": {
+   "copies_asymmetric_unit": 4,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
   "4MBS": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -882,7 +1405,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -891,16 +1414,25 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "dimeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "4U15": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
   },
   "4U16": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -909,7 +1441,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -918,7 +1450,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -936,7 +1468,34 @@
    "copies_asymmetric_unit": 4,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "D"
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "5DHG": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "5DHH": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "X-RAY DIFFRACTION"
+  },
+  "5DSG": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -945,7 +1504,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -954,7 +1513,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -972,7 +1531,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -981,7 +1540,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "D"
+    "A"
    ],
    "assembly_1_oligomeric_state": "trimeric",
    "method": "X-RAY DIFFRACTION"
@@ -990,7 +1549,7 @@
    "copies_asymmetric_unit": 4,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "D"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -1008,7 +1567,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -1017,7 +1576,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -1026,7 +1585,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -1035,7 +1594,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -1044,7 +1603,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "tetrameric",
    "method": "X-RAY DIFFRACTION"
@@ -1053,7 +1612,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -1062,7 +1621,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -1071,7 +1630,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "trimeric",
    "method": "X-RAY DIFFRACTION"
@@ -1080,7 +1639,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "trimeric",
    "method": "X-RAY DIFFRACTION"
@@ -1089,7 +1648,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "trimeric",
    "method": "X-RAY DIFFRACTION"
@@ -1098,7 +1657,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "trimeric",
    "method": "X-RAY DIFFRACTION"
@@ -1116,7 +1675,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "C"
+    "A"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -1125,7 +1684,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "dimeric",
    "method": "X-RAY DIFFRACTION"
@@ -1296,7 +1855,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
@@ -1305,7 +1864,7 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "trimeric",
    "method": "X-RAY DIFFRACTION"
@@ -1332,19 +1891,37 @@
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "X"
+    "A"
    ],
    "assembly_1_oligomeric_state": "trimeric",
    "method": "X-RAY DIFFRACTION"
+  },
+  "8W1A": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "A"
+   ],
+   "assembly_1_oligomeric_state": "monomeric",
+   "method": "ELECTRON MICROSCOPY"
   },
   "8ZMG": {
    "copies_asymmetric_unit": 2,
    "copies_assembly_1": 1,
    "chains_assembly_1": [
-    "B"
+    "A"
    ],
    "assembly_1_oligomeric_state": "monomeric",
    "method": "X-RAY DIFFRACTION"
+  },
+  "9MD1": {
+   "copies_asymmetric_unit": 2,
+   "copies_assembly_1": 1,
+   "chains_assembly_1": [
+    "R"
+   ],
+   "assembly_1_oligomeric_state": "tetrameric",
+   "method": "ELECTRON MICROSCOPY"
   }
  }
 }

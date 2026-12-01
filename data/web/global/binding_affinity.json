@@ -1,9 +1,9 @@
 {
  "coverage": {
-  "components_total": 578,
-  "components_with_values": 23,
-  "pairs": 63,
-  "receptors_with_values": 29,
+  "components_total": 889,
+  "components_with_values": 26,
+  "pairs": 86,
+  "receptors_with_values": 31,
   "rows_scanned": 93712
  },
  "records": {
@@ -215,6 +215,286 @@
     "type": "Ki"
    }
   ],
+  "A1AFV": [
+   {
+    "limits_excluded": 0,
+    "max_nm": 93.0,
+    "median_nm": 93.0,
+    "min_nm": 93.0,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht1d_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 455.7,
+    "median_nm": 455.7,
+    "min_nm": 455.7,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht1e_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 439.9,
+    "median_nm": 310.45,
+    "min_nm": 181.0,
+    "n": 2,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht2a_human",
+    "type": "EC50"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 2323.0,
+    "median_nm": 2323.0,
+    "min_nm": 2323.0,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht2a_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 107.6,
+    "median_nm": 107.6,
+    "min_nm": 107.6,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht2b_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 80.0,
+    "median_nm": 54.455,
+    "min_nm": 28.91,
+    "n": 2,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht2c_human",
+    "type": "EC50"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 334.6,
+    "median_nm": 334.6,
+    "min_nm": 334.6,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht2c_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 611.0,
+    "median_nm": 611.0,
+    "min_nm": 611.0,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht5a_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 487.4,
+    "median_nm": 487.4,
+    "min_nm": 487.4,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht6r_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 87.5,
+    "median_nm": 87.5,
+    "min_nm": 87.5,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht7r_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 1745.0,
+    "median_nm": 1745.0,
+    "min_nm": 1745.0,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "ada1a_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 973.7,
+    "median_nm": 973.7,
+    "min_nm": 973.7,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "ada1b_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 1561.0,
+    "median_nm": 1561.0,
+    "min_nm": 1561.0,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "ada2a_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 257.7,
+    "median_nm": 257.7,
+    "min_nm": 257.7,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "ada2b_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 258.6,
+    "median_nm": 258.6,
+    "min_nm": 258.6,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "ada2c_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 271.1,
+    "median_nm": 271.1,
+    "min_nm": 271.1,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "drd1_human",
+    "type": "Ki"
+   }
+  ],
+  "A1AFW": [
+   {
+    "limits_excluded": 0,
+    "max_nm": 1841.0,
+    "median_nm": 1841.0,
+    "min_nm": 1841.0,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht1a_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 5205.0,
+    "median_nm": 5205.0,
+    "min_nm": 5205.0,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht1e_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 208.4,
+    "median_nm": 118.0,
+    "min_nm": 87.6,
+    "n": 3,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht2a_human",
+    "type": "EC50"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 792.8,
+    "median_nm": 792.8,
+    "min_nm": 792.8,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht2b_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 114.1,
+    "median_nm": 30.0,
+    "min_nm": 20.0,
+    "n": 3,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "5ht2c_human",
+    "type": "EC50"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 8930.0,
+    "median_nm": 8930.0,
+    "min_nm": 8930.0,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "ada2a_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 745.3,
+    "median_nm": 745.3,
+    "min_nm": 745.3,
+    "n": 1,
+    "pmids": [
+     "20126400"
+    ],
+    "receptor": "ada2c_human",
+    "type": "Ki"
+   }
+  ],
   "A1D67": [
    {
     "limits_excluded": 0,
@@ -317,6 +597,32 @@
     ],
     "receptor": "mrgx2_human",
     "type": "EC50"
+   }
+  ],
+  "A1LY2": [
+   {
+    "limits_excluded": 0,
+    "max_nm": 0.794,
+    "median_nm": 0.794,
+    "min_nm": 0.794,
+    "n": 1,
+    "pmids": [
+     "15947036"
+    ],
+    "receptor": "hrh3_human",
+    "type": "Ki"
+   },
+   {
+    "limits_excluded": 0,
+    "max_nm": 251.0,
+    "median_nm": 251.0,
+    "min_nm": 251.0,
+    "n": 1,
+    "pmids": [
+     "15947036"
+    ],
+    "receptor": "hrh4_human",
+    "type": "Ki"
    }
   ],
   "A1LY3": [

@@ -9,7 +9,7 @@
   --chem-panel:#fbf2e7; --chem-line:#ecd7bd;
 }
 :root[data-theme="dark"] {
-  --bg:#15171a; --panel:#1d2024; --ink:#e6e8ea; --muted:#9aa2aa; --line:#2c3138;
+  --bg:#15171a; --panel:#1d2024; --ink:#eceef0; --muted:#b4bbc2; --line:#2c3138;
   --accent:#69b3d6; --accent-ink:#10141a; --warn-bg:#3a2f14; --warn-ink:#f0c96a; --chip:#262b31;
   --band-near-bg:#1e333f; --band-near-line:#69b3d6;
   --band-mid-bg:#232b31; --band-mid-line:#4d6b7d;
@@ -60,9 +60,7 @@ nav#nav { display:flex; gap:4px; flex-wrap:wrap; padding:8px 16px; background:va
 .navlink:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   { outline:3px solid var(--accent); outline-offset:2px; }
 #famlabel { padding:6px 16px; font-size:13px; color:var(--muted); }
-.crumb { margin-right:6px; } .crumb.sep { opacity:.6; }
-#prerelease { background:var(--warn-bg); color:var(--warn-ink); padding:8px 16px; font-size:13px;
-  border-bottom:1px solid var(--line); }
+.crumb { margin-right:6px; } .crumb.sep { color:var(--muted); }
 #filewarn { background:var(--warn-bg); color:var(--warn-ink); padding:10px 16px; font-size:14px; }
 main { padding:22px; max-width:1480px; margin:0 auto; }
 .view h2 { margin-top:0; font-size:20px; }
@@ -123,7 +121,8 @@ ul.cols { columns:5; font-size:12.5px; }
   padding:5px 10px; font:inherit; cursor:pointer; text-decoration:none; display:inline-block; }
 .btn:hover { border-color:var(--accent); } .btn[disabled] { opacity:.5; cursor:default; }
 .metric-head h3 { margin:6px 0 2px; font-size:15px; }
-.prose p { max-width:70ch; }
+/* Methods, Guide and Data sources use the full width of the page (owner review, 2026-11-30). */
+.prose p { max-width:none; }
 .modal { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:50; display:flex;
   align-items:center; justify-content:center; padding:16px; }
 .modal[hidden] { display:none !important; }
@@ -135,6 +134,88 @@ ul.cols { columns:5; font-size:12.5px; }
 .modal-body { flex:1; display:grid; grid-template-columns:minmax(0,1fr) 340px; min-height:0; }
 .viewport-shell { position:relative; display:flex; min-width:0; min-height:420px; }
 .viewport { flex:1; min-width:0; min-height:420px; background:#0b0d10; }
+/* The superposition scene's layer menu, over the canvas in the corner the ligand stepper does not use.
+   The unfolded panel never leaves the canvas: it scrolls in both directions instead. */
+/* The layer menu over the canvas (views/scenemenu.js): a list of structures, each opening its layers
+   in a second panel beside it - on a narrow screen, in place of the list. */
+.scene-menu { position:absolute; top:10px; left:10px; z-index:4; max-width:calc(100% - 20px);
+  max-height:calc(100% - 20px); }
+/* Solid dark yellow (a Van Gogh chrome yellow) so the one control on the canvas is found at a glance
+   on either background; dark text for contrast (≈ 9:1). */
+.scene-menu-toggle { font:inherit; font-size:13.5px; font-weight:600; padding:6px 14px; border-radius:8px;
+  cursor:pointer; border:1px solid #a87700; background:#e0a10b; color:#1c1606;
+  box-shadow:0 2px 6px rgba(0,0,0,.3); }
+.scene-menu-toggle:hover, .scene-menu-toggle[aria-expanded="true"] { background:#f0b320; }
+.scene-menu-toggle:focus-visible, .scene-mi:focus-visible { outline:2px solid #7cb7ff; outline-offset:-2px; }
+.scene-menu-panel, .scene-submenu { background:rgba(20,23,28,.95); color:#f2f4f7;
+  border:1px solid rgba(255,255,255,.18); border-radius:8px; padding:4px; font-size:12px;
+  box-shadow:0 6px 20px rgba(0,0,0,.35); overflow:auto; }
+.scene-menu-panel { margin-top:6px; min-width:180px; max-width:min(260px, 100%); max-height:calc(100% - 40px); }
+.scene-submenu { position:absolute; min-width:200px; max-width:320px; max-height:calc(100vh - 120px); overflow-x:hidden; }
+.scene-submenu .scene-mi { white-space:normal; }
+.scene-submenu .scene-mi-note { white-space:nowrap; margin-left:auto; }
+.scene-submenu.is-drill { position:static; border:0; box-shadow:none; padding:0; max-width:none; }
+.scene-mi { display:flex; align-items:center; gap:6px; padding:5px 8px; border-radius:5px; cursor:pointer;
+  white-space:nowrap; user-select:none; }
+.scene-mi:hover, .scene-mi:focus, .scene-mi.is-open { background:rgba(124,183,255,.18); }
+.scene-mi .align-swatch { display:inline-block; flex:none; margin:0; }
+.scene-swatch-blank { visibility:hidden; }
+.scene-mi-label { flex:1; }
+.scene-row-item .scene-mi-label { font-weight:600; }
+.scene-mi-note { color:#aab2bd; font-size:11px; }
+.scene-arrow { color:#aab2bd; margin-left:6px; }
+.scene-mi.is-hidden .scene-mi-label { opacity:.55; text-decoration:line-through; }
+.scene-mi.is-disabled { cursor:default; color:#7d8590; }
+.scene-mi.is-disabled:hover { background:none; }
+.scene-mi[aria-busy="true"] { opacity:.6; cursor:progress; }
+.scene-check { width:1em; flex:none; text-align:center; color:#7cb7ff; }
+.scene-group + .scene-group { border-top:1px solid rgba(255,255,255,.12); margin-top:3px; padding-top:3px; }
+.scene-group-title { padding:4px 8px 2px; font-size:10.5px; letter-spacing:.04em; text-transform:uppercase;
+  color:#aab2bd; }
+.scene-sep { border-top:1px solid rgba(255,255,255,.12); margin:3px 0; }
+.scene-action .scene-mi-label { font-style:italic; }
+.scene-back { border-bottom:1px solid rgba(255,255,255,.12); margin-bottom:3px; font-weight:600; }
+/* Receptor identification in the upload panel: candidate cards. */
+.local-candidates { display:grid; gap:6px; margin:6px 0; }
+.local-candidate { display:grid; gap:2px; text-align:left; padding:7px 9px; border:1px solid var(--line);
+  border-radius:7px; background:var(--panel); color:var(--ink); cursor:pointer; font:inherit; font-size:12.5px; }
+.local-candidate:hover, .local-candidate:focus-visible { border-color:var(--accent); }
+.local-candidate.is-chosen { border-color:var(--accent); box-shadow:inset 3px 0 0 var(--accent); }
+.local-identified { margin:4px 0; }
+.local-step-sub { display:block; margin:2px 0 3px; }
+/* Focus on: a field where the background switch used to be. */
+.focus-field { margin:8px 0 4px; }
+.focus-label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted);
+  margin-bottom:3px; }
+.focus-controls { display:flex; gap:5px; align-items:center; }
+.focus-input { flex:1; min-width:0; font:inherit; font-size:13px; padding:5px 8px; border:1px solid var(--line);
+  border-radius:6px; background:var(--panel); color:var(--ink); }
+.focus-input::placeholder { color:#9aa0a8; }
+.focus-note { margin:4px 0 0; }
+.align-section h3.align-title { font-size:15px; margin-bottom:6px; }
+/* The view's own tools on the canvas, bottom right: background switch, snapshot, 2D diagram. */
+.viewer-toolbar { position:absolute; right:10px; bottom:10px; z-index:3; display:flex; align-items:center; gap:6px; }
+.canvas-tool { width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center;
+  border-radius:8px; border:1px solid rgba(255,255,255,.28); background:rgba(20,23,28,.85); color:#f2f4f7;
+  cursor:pointer; padding:0; font:inherit; }
+.canvas-tool:hover { background:rgba(40,46,56,.95); }
+.canvas-tool svg { width:19px; height:19px; stroke:currentColor; }
+.canvas-tool-text { font-size:12.5px; font-weight:700; letter-spacing:.02em; }
+.canvas-tool.is-empty { outline:2px solid #e0a10b; }
+.canvas-tool-note { max-width:260px; padding:6px 9px; border-radius:8px; font-size:12.5px; line-height:1.35;
+  background:rgba(20,23,28,.92); color:#f2f4f7; border:1px solid #e0a10b; }
+.canvas-tool-note[hidden] { display:none; }
+.canvas-tool:focus-visible, .theme-switch:focus-visible { outline:2px solid #7cb7ff; outline-offset:2px; }
+/* Sun / moon switch: light track with the sun and the knob right; dark track with the moon and the knob left. */
+.theme-switch { position:relative; width:58px; height:30px; border-radius:15px; padding:0; cursor:pointer;
+  border:1px solid rgba(0,0,0,.18); background:#eef0f3; box-shadow:inset 0 1px 3px rgba(0,0,0,.15); }
+.theme-switch.is-dark { background:#3b3f45; border-color:rgba(255,255,255,.25); }
+.theme-switch .theme-knob { position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:50%;
+  background:#fafafa; box-shadow:0 1px 3px rgba(0,0,0,.35); transition:left .15s, right .15s; }
+.theme-switch.is-dark .theme-knob { right:auto; left:3px; }
+.theme-switch .theme-icon { position:absolute; top:6px; left:8px; width:18px; height:18px; }
+.theme-switch.is-dark .theme-icon { left:auto; right:8px; }
+.theme-switch svg { width:18px; height:18px; fill:#f2b21b; stroke:#f2b21b; }
 /* Ligand stepper over the canvas. It sits clear of the NGL controls in the opposite corner. */
 .obs-switch { position:absolute; top:10px; right:10px; z-index:3; display:flex; align-items:center;
   gap:6px; max-width:min(360px,calc(100% - 20px)); padding:5px 8px; border-radius:9px;
@@ -249,16 +330,22 @@ body.modal-open { overflow:hidden; }
 .quick-filter.mode-inverse:not(.active) { border-color:#dc6870; color:#a52d35; }
 .quick-filter.mode-modulator:not(.active) { border-color:#6b727a; color:#41474e; }
 .quick-filter.mode-agonist,.quick-filter.mode-antagonist,.quick-filter.mode-inverse { font-weight:700; }
+/* The same hues lightened for the dark theme; the light-theme shades above were drawn dark on dark. */
+:root[data-theme="dark"] .quick-filter.mode-agonist:not(.active) { border-color:#3fbf8f; color:#6fdcb0; }
+:root[data-theme="dark"] .quick-filter.mode-partial:not(.active) { border-color:#5fcfa7; color:#8fe3c4; }
+:root[data-theme="dark"] .quick-filter.mode-antagonist:not(.active) { border-color:#e79a3b; color:#f2b46a; }
+:root[data-theme="dark"] .quick-filter.mode-inverse:not(.active) { border-color:#e0767d; color:#f29ca2; }
+:root[data-theme="dark"] .quick-filter.mode-modulator:not(.active) { border-color:#7d858d; color:#c7cdd3; }
 .rail-actions { padding:9px 12px; border-top:1px solid var(--line); }
 .structure-detail { min-height:650px; overflow:hidden; }
-.detail-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; padding:18px 20px;
+.detail-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px;
   border-bottom:1px solid var(--line); }
 .detail-title { display:flex; gap:12px; align-items:baseline; }.detail-title strong { font-size:28px; }
 .detail-title span { font-size:16px; }.detail-head p { margin:3px 0 0; }
 .detail-tags { padding:10px 20px; border-bottom:1px solid var(--line); }
 /* One compact row of label/value pairs. The old 3x2 grid of padded, bordered cells pushed the
    evidence table below the fold, which is what the detail panel is actually there to show. */
-.detail-facts { display:flex; flex-wrap:wrap; gap:4px 30px; padding:26px 20px 12px;
+.detail-facts { display:flex; flex-wrap:wrap; align-items:center; gap:4px 30px; padding:18px 20px;
   border-bottom:1px solid var(--line); }
 .detail-fact { padding:0; }
 .detail-fact span { display:block; color:var(--muted); font-size:10px; text-transform:uppercase;
@@ -273,9 +360,8 @@ body.modal-open { overflow:hidden; }
 .detail-shell strong { font-size:13px; }
 .detail-shell .shell-extra { color:var(--muted); font-size:12px; cursor:help; }
 .detail-section { padding:14px 20px; border-bottom:1px solid var(--line); }
-/* The label rows in this panel are small and set tight; without a clear break above them the
-   fact row, the source links and the overlap line read as one continuous block. */
-.detail-section.sources { padding-top:28px; }
+/* Centred in its band, the same space above and below (owner review, 2026-11-30). */
+.detail-section.sources { padding:18px 20px; }
 .detail-section h3 { margin:0 0 6px; font-size:10px; color:var(--muted);
   text-transform:uppercase; letter-spacing:.06em; font-weight:600; }.detail-section p { color:var(--muted); margin:0 0 12px; }
 .contact-levels { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
@@ -303,6 +389,9 @@ body.modal-open { overflow:hidden; }
 .structure-meta dt { color:var(--muted); }.structure-meta dd { margin:0; text-align:right; }
 .open-structure { margin-top:auto; width:100%; }
 .btn-primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:650; }
+/* "Open binding site in 3D": the site's primary blue, a little larger than other buttons, as the main
+   way into the viewer from a structure (owner review, 2026-11-30). */
+.btn-open3d { padding:10px 25px; min-height:44px; font-size:15px; border-radius:8px; }
 .viewer-side h3 { margin:0 0 4px; }
 .viewer-side h4 { margin:16px 0 4px; }
 .observation-heading { display:flex; align-items:center; gap:7px; margin-top:5px; font-size:12px; }
@@ -347,6 +436,10 @@ body.modal-open { overflow:hidden; }
 .residue-distance { color:#92979e; font-size:11px; text-align:right; }
 .residue-button:hover,.motif-button:hover { border-color:var(--accent); }
 .residue-button.selected { background:#ef72aa; color:#171019; border-color:#ef72aa; }
+/* Its parts too: they take the theme's ink and muted colours, light in the dark theme and unreadable
+   on the pink. */
+.residue-button.selected .residue-motif { color:#171019; }
+.residue-button.selected .residue-name, .residue-button.selected .residue-distance { color:#3d1f2e; }
 /* The whole receptor, seven columns wide inside a 340px panel. Each button is two short lines -
    the residue over its position - because side by side they would not fit seven times over, and
    the column is scanned vertically anyway. The columns scroll together horizontally on a narrow
@@ -416,6 +509,39 @@ body.modal-open { overflow:hidden; }
   border-radius:4px; }
 .align-row > button:hover { background:var(--chip); color:var(--ink); }
 .align-row-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:2px; }
+/* A structure uploaded from the reader's computer: the steps, the summary and the tables. The file
+   input is visually hidden behind its label so the button reads like the others; it stays focusable
+   through the label. */
+/* Everything here stays inside the side panel: a grid or flex item defaults to min-width:auto, and one
+   long chain label in a select then widened the whole column past the panel's edge, cutting every
+   sentence below it off on the right. */
+.local-upload, .local-steps, .local-step, .local-summary, .local-details { min-width:0; max-width:100%; }
+.local-upload, .local-details { overflow-wrap:anywhere; }
+.local-upload { display:grid; gap:6px; margin:4px 0 10px; }
+.local-row { display:flex; align-items:center; justify-content:space-between; gap:6px; margin:4px 0 2px;
+  font-size:13px; }
+.local-row-label { min-width:0; }
+.local-file { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.local-choose { justify-self:start; cursor:pointer; }
+.local-steps { display:grid; gap:8px; }
+.local-step { display:grid; gap:3px; font-size:12px; }
+.local-step-title { font-weight:600; font-size:12px; }
+.local-step select, .local-step input[type="search"] { padding:4px 6px; border:1px solid var(--line);
+  border-radius:6px; background:var(--bg); color:var(--ink); font-size:12px; width:100%; max-width:100%;
+  min-width:0; box-sizing:border-box; text-overflow:ellipsis; }
+.local-upload .notice, .local-upload .align-status { white-space:normal; }
+.local-hetero { display:flex; flex-wrap:wrap; gap:4px 10px; }
+.local-summary p { margin:2px 0; }
+.local-details { border:1px solid var(--line); border-radius:7px; padding:8px; margin-top:8px;
+  display:grid; gap:4px; }
+.local-details h5 { margin:6px 0 0; font-size:12px; }
+.local-table { border-collapse:collapse; width:100%; table-layout:fixed; }
+.local-legend { display:flex; flex-wrap:wrap; gap:4px 10px; margin:2px 0 4px; }
+.local-legend-item { display:inline-flex; align-items:center; gap:4px; }
+.local-legend .align-swatch { margin-top:0; }
+.local-table th, .local-table td { text-align:left; padding:2px 6px 2px 0; border-bottom:1px solid var(--line);
+  vertical-align:top; }
+.local-table td:last-child, .local-table th:last-child { padding-right:0; }
 .tm-other { margin-top:10px; }
 .tm-other > summary { cursor:pointer; font-size:12px; color:var(--muted); }
 .tm-other-list { display:flex; flex-wrap:wrap; gap:3px; margin-top:6px; }
@@ -541,7 +667,7 @@ td.eff-warning_only { color:var(--muted); }
 .panel-tab { border:1px solid var(--line); border-radius:9px; padding:11px 8px; background:var(--panel);
   color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
 .panel-tab:hover,.panel-tab:focus-visible { border-color:var(--accent); }
-.panel-tab.active { background:var(--accent); color:white; border-color:var(--accent); }
+.panel-tab.active { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
 .panel-detail { border:1px solid var(--line); border-radius:10px; padding:16px; background:var(--panel); }
 .panel-detail h3 { margin-top:0; }
 .panel-facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:1px solid var(--line);
@@ -627,9 +753,9 @@ td.eff-warning_only { color:var(--muted); }
 }
 
 /* Inline source links, grouped like the reference viewer: label above, bracketed chips below. */
-.source-groups { display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 18px; }
+.source-groups { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; }
 /* The dialog button is an action, not another source group - keep it off the chip flow. */
-.source-groups > .btn { margin-left:auto; align-self:flex-end; }
+.source-groups > .btn { margin-left:auto; align-self:center; }
 .source-group { display:grid; gap:3px; }
 .source-group-label { font-size:10.5px; letter-spacing:.4px; color:var(--muted); text-transform:uppercase; }
 .source-link-row { display:flex; flex-wrap:wrap; gap:6px; }
@@ -638,9 +764,6 @@ td.eff-warning_only { color:var(--muted); }
 .source-chip::before { content:"["; color:var(--muted); }
 .source-chip::after { content:"]"; color:var(--muted); }
 .source-chip:hover,.source-chip:focus-visible { border-color:var(--accent); background:var(--chip); }
-.detail-section .panel-overlap { display:grid; gap:2px; margin:22px 0 2px; }
-.panel-overlap-label { font-size:10.5px; letter-spacing:.4px; color:var(--muted); text-transform:uppercase; }
-.panel-overlap strong { font-size:14px; }
 
 /* Label left, count right, with a faint boxed badge so the number never reads as part of the
    protein name (e.g. "G12 / G13" + "5", not "G13 5"). */
@@ -660,6 +783,8 @@ td.eff-warning_only { color:var(--muted); }
 .member-yes { color:#137a52; font-weight:600; white-space:nowrap; }
 .member-no { color:var(--muted); white-space:nowrap; }
 .evidence-table td strong { font-weight:650; }
+/* Each cell centred in its row, so a tier badge sits level with a pathway name that wraps onto two lines. */
+.evidence-table table.data td { vertical-align:middle; }
 :root[data-theme="dark"] .member-yes { color:#5fc79b; }
 
 :root[data-theme="dark"] .tier-badge.tier-a { background:#4a3618; color:#f2cd8b; border-color:#7d5c22; }
@@ -941,7 +1066,7 @@ td.eff-warning_only { color:var(--muted); }
 :root[data-theme="dark"] .motif-legend-item { color:var(--ink); }
 
 /* ---- guide ------------------------------------------------------------------------------ */
-.guide { max-width:78ch; }
+.guide { max-width:none; }
 .guide-lead { font-size:15px; color:var(--muted); }
 /* The interpretation limits lead the page rather than closing it: they qualify everything
    below, and a caveat placed last is read last or not at all. */
@@ -1182,7 +1307,7 @@ table.data.lx-affinity thead th { background:var(--aff-head); color:var(--aff-he
 .sim-batch-input { width:100%; box-sizing:border-box; margin-top:6px; resize:vertical;
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px; line-height:1.5; }
 .sim-batch-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
-.sim-tab-hint { font-weight:400; text-transform:none; letter-spacing:0; opacity:.75; font-size:10.5px; }
+.sim-tab-hint { font-weight:400; text-transform:none; letter-spacing:0; color:var(--muted); font-size:10.5px; }
 
 /* The descriptor sliders are the tallest thing in the rail and are read by scanning, not by
    dwelling, so each one is given a line rather than three. */
@@ -1268,10 +1393,8 @@ a.result-item:focus-visible { outline:2px solid var(--accent); outline-offset:-2
 /* The column dictionary. A definition is read across, so the tables are set narrower than the
    prose around them and the column name is held to its own width. */
 .guide-columns-head { margin-top:28px; }
-/* The definitions are a reference table rather than prose, so they are given more width than the
-   reading measure the rest of the guide is set to. */
-.guide-file, .guide-columns-note, .guide-columns-head + p { max-width:112ch; width:112ch;
-  max-width:min(112ch, calc(100vw - 96px)); }
+/* The guide uses the full page width, and so do its column tables. */
+.guide-file, .guide-columns-note, .guide-columns-head + p { max-width:none; width:auto; }
 .guide-file h4 { margin:0 0 4px; font-size:14px; }
 .guide-column-table { margin:8px 0 0; font-size:12.5px; }
 .guide-column-table th:first-child, .guide-column-table td:first-child { width:22ch; }
@@ -1680,8 +1803,12 @@ a.result-item:focus-visible { outline:2px solid var(--accent); outline-offset:-2
 .cm-detail-table th:nth-child(n+2), .cm-detail-table td:nth-child(n+2) { text-align:right; width:7rem; }
 /* A colour well beside each structure chip, and the row of fixed colours it opens. */
 .structure-chip-wrap { display:inline-flex; align-items:center; gap:2px; position:relative; }
-.structure-colour { width:20px; height:20px; padding:0; border:1px solid var(--line); border-radius:4px;
-  cursor:pointer; }
+/* Colour well in a superposition list row: the colour and a caret, so it reads as a control. */
+.structure-colour { display:inline-flex; align-items:center; gap:3px; height:22px; padding:0 4px 0 3px;
+  border:1px solid var(--line); border-radius:5px; background:var(--panel, transparent); color:var(--ink);
+  cursor:pointer; flex:none; align-self:flex-start; margin-top:2px; }
+.structure-colour-swatch { display:inline-block; width:14px; height:14px; border-radius:3px; }
+.structure-colour-caret { font-size:10px; line-height:1; color:var(--muted); }
 .structure-colour:hover, .structure-colour[aria-expanded="true"] { outline:2px solid var(--accent);
   outline-offset:1px; }
 /* Fixed, not absolute: the side panel scrolls (`.viewer-side` is `overflow:auto`) and an absolutely
