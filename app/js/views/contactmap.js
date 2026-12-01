@@ -15,10 +15,8 @@
  *   component code, so its contacts go to the structure's polymer observation; anything that
  *   still cannot be placed is counted and reported, never guessed.
  *
- *   The receptor is the unit. By default a position's value is the mean over receptors of the
- *   share of that receptor's structures contacting it, so a receptor solved eighty times speaks
- *   once. Structure weighting is offered beside it, because the difference between the two is
- *   itself informative.
+ *   The receptor is the unit. A position's value is the mean over receptors of the share of that
+ *   receptor's structures contacting it, so a receptor solved eighty times speaks once.
  *
  *   One binding-site class at a time. A peptide on the extracellular surface and a small molecule
  *   in the bundle are different objects and never share a denominator.
@@ -78,7 +76,6 @@ function stateFromRoute(r) {
     site: String(r.site || DEFAULT_SITE),
     a: GROUPS[r.a] !== undefined ? r.a : "ag",
     b: GROUPS[r.b] !== undefined ? r.b : "ant",
-    weight: r.w === "structure" ? "structure" : "receptor",
     rep: r.rep !== "0",
     method: METHODS[r.meth] ? r.meth : "",
     min: num(r.min, 0, 100, DEFAULT_MIN),
@@ -94,7 +91,6 @@ function routeFromState(s, route) {
   if (s.site !== DEFAULT_SITE) r.site = s.site;
   if (s.a !== "ag") r.a = s.a;
   if (s.b !== "ant") r.b = s.b;
-  if (s.weight !== "receptor") r.w = s.weight;
   if (!s.rep) r.rep = "0";
   if (s.method) r.meth = s.method;
   if (s.min !== DEFAULT_MIN) r.min = String(s.min);
@@ -186,12 +182,6 @@ function side(assigned, groupId, s) {
     positions.add(p);
   for (const p of positions) {
     const values = THRESHOLDS.map(th => {
-      if (s.weight === "structure") {
-        let hit = 0;
-        for (const r of byReceptor.values()) for (const x of r.structures)
-          if (x.contacts.has(p) && x.contacts.get(p) <= th) hit++;
-        return nStructures ? hit / nStructures : null;
-      }
       let sum = 0;
       for (const r of byReceptor.values()) {
         const hit = r.structures.filter(x => x.contacts.has(p) && x.contacts.get(p) <= th).length;
@@ -256,6 +246,7 @@ export async function contactMap(root, route) {
 
   wrap.appendChild(el("h2", { text: t("cm_title") }));
   wrap.appendChild(el("p", { class: "muted cm-intro", text: t("cm_intro") }));
+  wrap.appendChild(el("p", { class: "muted small cm-weighting", text: t("cm_weighting_note") }));
   const controls = el("div", { class: "cm-controls filter-block" });
   const summary = el("div", { class: "cm-summary", "aria-live": "polite" });
   const body = el("div", { class: "cm-body" });
@@ -290,9 +281,6 @@ export async function contactMap(root, route) {
       select(t("site_class"), t("cm_site_help"), state.site, sites, v => update({ site: v, pos: "" })),
       select(t("cm_side_a"), null, state.a, groups, v => update({ a: v })),
       select(t("cm_side_b"), null, state.b, groups, v => update({ b: v })),
-      select(t("weighting"), t("cm_weight_help"), state.weight,
-        [["receptor", t("cm_weight_receptor")], ["structure", t("cm_weight_structure")]],
-        v => update({ weight: v })),
       select(t("method"), t("cm_method_help"), state.method,
         [["", t("all")], ["xray", t("em_x_ray_diffraction")], ["em", t("em_electron_microscopy")]],
         v => update({ method: v })),
@@ -514,11 +502,11 @@ export async function contactMap(root, route) {
       table: "contact_map", binding_site_class: state.site,
       side_a: la + " (" + A.receptors + " receptors, " + A.structures + " structures)",
       side_b: lb + " (" + B.receptors + " receptors, " + B.structures + " structures)",
-      weighting: state.weight, representative_only: state.rep ? "yes" : "no",
+      weighting: "receptor", representative_only: state.rep ? "yes" : "no",
       method: state.method ? METHODS[state.method] : "all",
       positions: "reaching " + state.min + "% in either group at 5.0 A",
       cell: "share of structures with the position within the threshold of the ligand; " +
-        (state.weight === "receptor" ? "mean over receptors of each receptor's share" : "over structures"),
+        "mean over receptors of each receptor's share",
       unassigned_contacts: data.assigned.unassigned };
     const name = "contact_map_" + state.fam + "_" + state.a + "_vs_" + state.b;
     if (xlsx) downloadXLSX(name + ".xlsx", [{ name: "Contact map", columns: cols, rows },
