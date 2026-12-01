@@ -1353,15 +1353,27 @@ function meta(slug, extra) {
     family: slug, export_date: new Date().toISOString(),
     source_data_hash: m.phase4_manifest_hash }, extra || {});
 }
+/* One row per ligand, with its structure's fields beside it, so the mode of action (agonist,
+   antagonist, ...) travels with the structure; a structure without a ligand keeps one row. */
 function exportStructures(rows, slug) {
   const cols = [{ key: "pdb_id" }, { key: "receptor_name" }, { key: "receptor_entry_name" },
     { key: "species" }, { key: "experimental_method" }, { key: "resolution" },
-    { key: "release_date" }, { key: "structural_state" }, { key: "apo_status" },
-    { key: "ligand_status" }, { key: "construct_engineering_status" },
-    { key: "metadata_completeness" }, { key: "generic_mapping_status" },
-    { key: "assembly_review_status" }, { key: "observation_count" },
-    { key: "human_review_required" }];
-  download("structures_" + slug + ".csv", toCSV(cols, rows, meta(slug, { table: "structures", rows: rows.length })));
+    { key: "release_date" }, { key: "structural_state" }, { key: "transducer_class" },
+    { key: "apo_status" }, { key: "ligand_status" }, { key: "ligand_name" }, { key: "ligand_components" },
+    { key: "binding_mode" }, { key: "binding_site_class" }, { key: "receptor_residues_5A" },
+    { key: "receptor_residues_4_5A" }, { key: "receptor_residues_4A" }];
+  const flat = [];
+  for (const s of rows) {
+    const obs = s.observations || [];
+    const base = Object.assign({}, s, { receptor_name: plainName(s.receptor_name || "") });
+    if (!obs.length) { flat.push(base); continue; }
+    for (const o of obs) flat.push(Object.assign({}, base, {
+      ligand_name: plainName(o.ligand_name || ""), ligand_components: o.ligand_components, binding_mode: o.binding_mode,
+      binding_site_class: o.binding_site_class, receptor_residues_5A: o.receptor_residues_5A,
+      receptor_residues_4_5A: o.receptor_residues_4_5A, receptor_residues_4A: o.receptor_residues_4A }));
+  }
+  download("structures_" + slug + ".csv", toCSV(cols, flat,
+    meta(slug, { table: "structures_and_observations", structures: rows.length, rows: flat.length })));
 }
 const STRUCTURE_COLS = [{ key: "pdb_id" }, { key: "receptor_name" }, { key: "receptor_entry_name" },
   { key: "species" }, { key: "experimental_method" }, { key: "resolution" },
@@ -1378,9 +1390,11 @@ const OBSERVATION_COLS = [{ key: "pdb_id" }, { key: "receptor_name" }, { key: "o
 function exportStructuresXLSX(rows, slug) {
   const flat = [];
   for (const s of rows) for (const o of s.observations)
-    flat.push(Object.assign({ pdb_id: s.pdb_id, receptor_name: s.receptor_name }, o));
+    flat.push(Object.assign({ pdb_id: s.pdb_id, receptor_name: plainName(s.receptor_name || "") }, o,
+                            { ligand_name: plainName(o.ligand_name || "") }));
+  const plainRows = rows.map(s => Object.assign({}, s, { receptor_name: plainName(s.receptor_name || "") }));
   downloadXLSX("structures_" + slug + ".xlsx", [
-    { name: "Structures", columns: STRUCTURE_COLS, rows },
+    { name: "Structures", columns: STRUCTURE_COLS, rows: plainRows },
     { name: "Observations", columns: OBSERVATION_COLS, rows: flat }
   ]);
 }
@@ -1393,7 +1407,7 @@ function pocketRows(rows, pocket) {
     if (!record) continue;
     for (const segment of record.segments || [])
       for (const residue of segment.residues || [])
-        out.push({ pdb_id: s.pdb_id, receptor_name: s.receptor_name,
+        out.push({ pdb_id: s.pdb_id, receptor_name: plainName(s.receptor_name || ""),
           transducer_class: s.transducer_class, segment: segment.segment,
           generic_number: residue.generic_number, residue_name: residue.residue_name,
           aa: residue.aa, auth_seq_id: residue.auth_seq_id, chain: residue.chain,
@@ -1448,8 +1462,9 @@ function exportMatrix(rows, pocket, slug, xlsx) {
 function exportObservations(rows, slug) {
   const flat = [];
   for (const s of rows) for (const o of s.observations)
-    flat.push(Object.assign({ pdb_id: s.pdb_id, receptor_name: s.receptor_name,
-      species: s.species, structural_state: s.structural_state }, o));
+    flat.push(Object.assign({ pdb_id: s.pdb_id, receptor_name: plainName(s.receptor_name || ""),
+      species: s.species, structural_state: s.structural_state }, o,
+      { ligand_name: plainName(o.ligand_name || "") }));
   const cols = [{ key: "pdb_id" }, { key: "receptor_name" }, { key: "species" },
     { key: "structural_state" }, { key: "observation_id" }, { key: "ligand_name" },
     { key: "ligand_components" }, { key: "ligand_role" }, { key: "entity_form" },
