@@ -509,7 +509,7 @@ function closeModal() {
 function applyObservation(meta, id) {
   /* setObservation puts every layer back to default. The reader's display choices - cartoon, side
      chains, labels - are about how they like to look, not about one ligand, so they carry over to
-     the next ligand and back (owner review, 2026-11-30: turned off, they came back on). */
+     the next ligand and back (turned off, they came back on). */
   const keep = baseToggles && { cartoon: baseToggles.cartoon, contacts: baseToggles.contacts,
                                 motifLabels: baseToggles.motifLabels };
   VIEW.setObservation(id); baseToggles = null;
@@ -1588,7 +1588,7 @@ async function boot() {
   catch (e) { fatal(L.errorMessage(e)); return; }
   const m = L.getManifest();
   setupGlobalSearch();
-  // No release banner (owner review, 2026-11-30): scope and limitations are stated in context, in
+  // No release banner: scope and limitations are stated in context, in
   // Methods, in each family overview and beside the numbers they qualify.
   document.title = m.atlas_title;
   onRoute(render);
@@ -1612,7 +1612,7 @@ window.__atlas = { diagnostics: () => VIEW.lifecycle.diagnostics(), cache: () =>
         const type = r.repr ? r.repr.type : r.name;
         return { type, colorScheme: p.colorScheme, colorValue: p.colorValue,
                  radiusScale: p.radiusScale, opacity: p.opacity, visible: r.visible !== false,
-                 labelVisible: p.labelVisible, sele: type === "contact" || type === "label" ? p.sele : undefined,
+                 labelVisible: p.labelVisible, sele: p.sele,
                  // What was actually built, not that a representation exists: vertices in its buffers.
                  vertices: type === "contact" ? ((r.repr && r.repr.bufferList) || []).reduce((n, b) => {
                    const pos = b && b.geometry && b.geometry.attributes && b.geometry.attributes.position;

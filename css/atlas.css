@@ -121,7 +121,7 @@ ul.cols { columns:5; font-size:12.5px; }
   padding:5px 10px; font:inherit; cursor:pointer; text-decoration:none; display:inline-block; }
 .btn:hover { border-color:var(--accent); } .btn[disabled] { opacity:.5; cursor:default; }
 .metric-head h3 { margin:6px 0 2px; font-size:15px; }
-/* Methods, Guide and Data sources use the full width of the page (owner review, 2026-11-30). */
+/* Methods, Guide and Data sources use the full width of the page. */
 .prose p { max-width:none; }
 .modal { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:50; display:flex;
   align-items:center; justify-content:center; padding:16px; }
@@ -360,7 +360,7 @@ body.modal-open { overflow:hidden; }
 .detail-shell strong { font-size:13px; }
 .detail-shell .shell-extra { color:var(--muted); font-size:12px; cursor:help; }
 .detail-section { padding:14px 20px; border-bottom:1px solid var(--line); }
-/* Centred in its band, the same space above and below (owner review, 2026-11-30). */
+/* Centred in its band, the same space above and below. */
 .detail-section.sources { padding:18px 20px; }
 .detail-section h3 { margin:0 0 6px; font-size:10px; color:var(--muted);
   text-transform:uppercase; letter-spacing:.06em; font-weight:600; }.detail-section p { color:var(--muted); margin:0 0 12px; }
@@ -390,7 +390,7 @@ body.modal-open { overflow:hidden; }
 .open-structure { margin-top:auto; width:100%; }
 .btn-primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:650; }
 /* "Open binding site in 3D": the site's primary blue, a little larger than other buttons, as the main
-   way into the viewer from a structure (owner review, 2026-11-30). */
+   way into the viewer from a structure. */
 .btn-open3d { padding:10px 25px; min-height:44px; font-size:15px; border-radius:8px; }
 .viewer-side h3 { margin:0 0 4px; }
 .viewer-side h4 { margin:16px 0 4px; }
