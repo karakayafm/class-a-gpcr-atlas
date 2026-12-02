@@ -115,19 +115,6 @@ family card, in each family overview, and beside every contact number.
 
 Details: `docs/CROSS_FAMILY_VALIDATION_DISCLOSURE.md`.
 
-## Installation / local serving
-
-No build step and no dependencies. The site is static files.
-
-```bash
-git clone https://github.com/karakayafm/class-a-gpcr-atlas.git
-cd class-a-gpcr-atlas/site
-python3 -m http.server 8801
-# open http://localhost:8801/index.html
-```
-
-The pipeline is **Python ≥ 3.10, standard library only** — nothing to install.
-
 ## GitHub Pages website
 
 <https://karakayafm.github.io/class-a-gpcr-atlas/>
@@ -197,6 +184,19 @@ GPCRdb and RCSB data retrieved 2026-11-01; structures GPCRdb has not annotated y
 
 Corrections are welcome and wanted. Every value links to its primary source so that any figure
 can be checked against the deposition it came from.
+
+## Installation / local serving
+
+No build step and no dependencies. The site is static files.
+
+```bash
+git clone https://github.com/karakayafm/class-a-gpcr-atlas.git
+cd class-a-gpcr-atlas/site
+python3 -m http.server 8801
+# open http://localhost:8801/index.html
+```
+
+The pipeline is **Python ≥ 3.10, standard library only** — nothing to install.
 
 ## Maintainer
 
