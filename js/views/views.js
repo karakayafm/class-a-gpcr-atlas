@@ -769,7 +769,10 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
   const quickModes = ["", "Agonist", "Agonist (partial)", "Antagonist", "Inverse agonist",
     "Allosteric agonist", "Allosteric antagonist", "PAM", "NAM"];
   for (const mode of quickModes) if (!mode || modeCounts.has(mode)) {
-    const b = el("button", { class: "quick-filter" + modeClass(mode) + (!mode ? " active" : ""), "data-mode": mode,
+    // Read from the filter, not assumed to be "all": a language change remounts this view from the
+    // route, and a shared link can carry a mode.
+    const b = el("button", { class: "quick-filter" + modeClass(mode) + (mode === (filters.mode || "") ? " active" : ""),
+      "data-mode": mode,
       onclick: () => {
         filters.mode = mode; if (filterControls.mode) filterControls.mode.value = mode;
         for (const n of quick.querySelectorAll("button")) n.classList.toggle("active", n === b);
@@ -1920,18 +1923,6 @@ export async function sources() {
     el("td", { class: "small", text: (TERMS_SOURCE[s.status] || [])[lang === "tr" ? 1 : 0] || s.verification_method })]));
   verify.appendChild(vb); wrap.appendChild(verify);
 
-  // Release limitations, said as their effect on the reader rather than as the release's checklist.
-  const LIMITS = {
-    DERIVED_DATA_REVIEW_STATUS: ["Derived data", "Some derived records may be left out of downloadable releases while their redistribution terms are confirmed. Source links in the interface are not affected.",
-      "Türetilmiş veri", "Bazı türetilmiş kayıtlar, yeniden dağıtım koşulları doğrulanana kadar indirilebilir sürümlerin dışında tutulabilir. Arayüzdeki kaynak bağlantıları bundan etkilenmez."],
-    STABLE_CURATED_RELEASE_GATE: ["Validation", "Annotations follow the source databases, and the contact rule has been tested against reference data in one receptor family and binding-site class.",
-      "Doğrulama", "Açıklamalar kaynak veritabanlarını izler; temas kuralı bir reseptör ailesinde ve bir bağlanma bölgesi sınıfında referans veriye karşı sınanmıştır."]};
-  wrap.appendChild(el("h3", { text: t("sr_release_gates") }));
-  wrap.appendChild(el("ul", {}, (d.release_gates || []).map(g => {
-    const x = LIMITS[g.gate];
-    return el("li", {}, x ? [el("strong", { text: lang === "tr" ? x[2] : x[0] }), el("span", { text: ": " + (lang === "tr" ? x[3] : x[1]) })]
-      : [el("strong", { text: g.label || g.gate }), el("span", { text: ": " + g.note })]);
-  })));
   return wrap;
 }
 export async function references(root, slug) {
@@ -2057,7 +2048,7 @@ export async function cite(root, pdb, slug) {
         body.appendChild(el("p", { class: "muted", text: t("no_doi") }));
       }
       body.appendChild(citationBlock(text, "cite_copy"));
-      if (rm.code_licence && rm.code_licence !== "pending") {
+      if (rm.code_licence) {
         body.appendChild(el("p", { class: "muted small" }, [
           el("span", { text: t("cite_code_licence") + " " }),
           rm.code_licence_url
