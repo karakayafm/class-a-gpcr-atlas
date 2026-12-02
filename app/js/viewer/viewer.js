@@ -979,9 +979,90 @@ export function applyDefaults() {
        orthosteric and an allosteric ligand (8FX5) the two sites together pulled the camera back to
        hold both, and the pocket the reader opened was small in the middle of the canvas. */
     framePocket(ligandSelection(o), ligandSelection(o) + " or " + sel(o.contact_receptor_residues));
+    orientUpright(ligandSelection(o));
   } else {
     comp.autoView(400);
   }
+}
+
+/* Framing alone kept the deposited coordinate frame, so the pocket opened at whatever angle the
+   depositors' axes gave - often from below, through the intracellular half. The receptor is turned
+   so the extracellular side is up and the transducer side down, and looked at from the side where
+   the fewest receptor atoms stand between the camera and the ligand. The membrane normal comes
+   from the seven helices' directions, which the generic numbers sign: an odd helix runs from the
+   extracellular side inwards as its numbers rise, an even one outwards. Without a numbering table
+   the view is left as framed. */
+const UPRIGHT_SIDES = 12;                // candidate viewing directions around the membrane normal
+const UPRIGHT_CORRIDOR = 4;              // Å: atoms this close to the line of sight count as in the way
+const UPRIGHT_DEPTH = 30;                // Å: how far out from the ligand that line is followed
+async function orientUpright(ligandSele) {
+  const owner = comp, stage = LC.getStage();
+  if (!owner || !stage || !window.NGL) return;
+  await ensureBaseResidueRows();
+  if (comp !== owner) return;
+  try {
+    const chain = activeReceptorChain();
+    const positions = new Map();
+    for (const r of residueTable) {
+      if (chain && r.c !== chain) continue;
+      const m = String(r.p || "").match(/^([1-7])(?:\.\d+)?x(\d+)$/);
+      if (m) positions.set(r.c + ":" + parseInt(r.n, 10), { helix: +m[1], index: +m[2] });
+    }
+    const helices = {}, centre = [0, 0, 0];
+    let nCa = 0;
+    owner.structure.eachAtom(a => {
+      const pos = positions.get(a.chainname + ":" + a.resno);
+      if (!pos) return;
+      (helices[pos.helix] = helices[pos.helix] || []).push({ index: pos.index, p: [a.x, a.y, a.z] });
+      centre[0] += a.x; centre[1] += a.y; centre[2] += a.z; nCa++;
+    }, new window.NGL.Selection(".CA"));
+    const normal = [0, 0, 0];
+    let used = 0;
+    for (const [helix, rows] of Object.entries(helices)) {
+      if (rows.length < 8) continue;
+      rows.sort((x, y) => x.index - y.index);
+      const third = Math.floor(rows.length / 3);
+      const mean = list => [0, 1, 2].map(k => list.reduce((s, r) => s + r.p[k], 0) / list.length);
+      const first = mean(rows.slice(0, third)), last = mean(rows.slice(-third));
+      const d = [0, 1, 2].map(k => last[k] - first[k]);
+      const len = Math.hypot(...d), sign = Number(helix) % 2 ? 1 : -1;
+      if (!len) continue;
+      for (let k = 0; k < 3; k++) normal[k] += sign * d[k] / len;
+      used++;
+    }
+    if (used < 3) return;
+    const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const down = unit(normal);                                   // towards the intracellular side
+    for (let k = 0; k < 3; k++) centre[k] /= nCa;
+    const lc = owner.getCenter(ligandSele), lig = [lc.x, lc.y, lc.z];
+    const helper = Math.abs(down[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const e1 = unit(cross(down, helper)), e2 = cross(down, e1);
+    const outward = [0, 1, 2].map(k => lig[k] - centre[k]);
+    const atoms = [];
+    owner.structure.eachAtom(a => { atoms.push([a.x - lig[0], a.y - lig[1], a.z - lig[2]]); },
+      new window.NGL.Selection("(" + receptorSelection() + ") and not hydrogen and not (" + ligandSele + ")"));
+    let best = null;
+    for (let i = 0; i < UPRIGHT_SIDES; i++) {
+      const th = 2 * Math.PI * i / UPRIGHT_SIDES;
+      const side = [0, 1, 2].map(k => Math.cos(th) * e1[k] + Math.sin(th) * e2[k]);
+      let blocked = 0;
+      for (const w of atoms) {
+        const t = dot(w, side);
+        if (t > 2 && t < UPRIGHT_DEPTH && dot(w, w) - t * t < UPRIGHT_CORRIDOR * UPRIGHT_CORRIDOR) blocked++;
+      }
+      // On a tie, the side the ligand already sits towards.
+      const score = blocked - 0.01 * dot(outward, side);
+      if (!best || score < best.score) best = { score, side };
+    }
+    /* NGL's camera sits on -z looking towards +z with +y up, so the rotation takes "up" (away from
+       the transducer) to +y and the chosen side to -z. Matrix4.set is row-major. */
+    const up = down.map(x => -x), back = best.side.map(x => -x), right = cross(up, back);
+    const m = new window.NGL.Matrix4().set(right[0], right[1], right[2], 0, up[0], up[1], up[2], 0,
+                                           back[0], back[1], back[2], 0, 0, 0, 0, 1);
+    stage.animationControls.rotate(new window.NGL.Quaternion().setFromRotationMatrix(m), 400);
+  } catch (e) { /* the framed view stands */ }
 }
 
 export function frame(selection) {
