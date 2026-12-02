@@ -786,7 +786,7 @@ def main()->int:
     # interface must show is what is open now, which lives in the governance file: the code and
     # data licences have since been decided and the share-alike question closed, and a reader
     # told otherwise would be reading a statement this project no longer makes.
-    _decisions=json.loads((ROOT/"governance/RELEASE_DECISIONS_PENDING.json")
+    _decisions=json.loads((ROOT/"governance/RELEASE_DECISIONS.json")
                           .read_text(encoding="utf-8"))["fields"]
     _labels={"DERIVED_DATA_REVIEW_STATUS":
                ("Derived-data redistribution",
@@ -1400,18 +1400,14 @@ def main()->int:
        "pdb_doi_pattern":"https://doi.org/10.2210/pdb{PDB_ID}/pdb"})
     gfiles["release_metadata.json"]=wj(G/"release_metadata.json",
       {"schema":"release_metadata","schema_version":SCHEMA_VERSION,
-       "phase":5,"pre_release":True,
-       "pre_release_notice_en":("This is a pre-release research build. Some evidence items still "
-         "require human review."),
-       "pre_release_notice_tr":("Bu bir ön-sürüm araştırma derlemesidir. Bazı kanıt kayıtları "
-         "hâlâ insan incelemesi gerektirmektedir."),
+       "phase":5,
        **RELEASE,
        "release_gates":lic["release_gates_still_open"],
        "data_freeze":"phase4+enrichment","data_version":DATA_VERSION})
     total_hr=sum(1 for u in UNIV if u["human_review_requirement"]=="required" and
                  u["review_item_id"] not in resolved_reviews)
     gm={"schema":"global_manifest.schema.json","schema_version":SCHEMA_VERSION,
-      "atlas_title":"Class A GPCR Atlas","version":"5.0.0-pre","phase":5,"pre_release":True,
+      "atlas_title":"Class A GPCR Atlas","version":RELEASE["version"],"phase":5,
       "data_version":DATA_VERSION,"data_freeze_phase":"phase4+enrichment",
       "phase4_manifest_hash":content_sha256(json.loads(
         (ROOT/"releases/phase4/OUTPUT_MANIFEST.json").read_text(encoding="utf-8"))),

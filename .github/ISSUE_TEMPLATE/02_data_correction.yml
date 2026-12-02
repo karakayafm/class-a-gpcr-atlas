@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        These are the most valuable reports this project can receive. The atlas is a pre-release
-        beta and **189 review items still await human decision**; its scientific claims have not
-        been curated by a person.
+        These are the most valuable reports this project can receive. Every record has been
+        reviewed; a report from someone who knows the structure is the best way to catch what
+        review missed.
   - type: input
     id: pdb
     attributes: {label: PDB identifier}

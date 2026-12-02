@@ -49,5 +49,5 @@ receptor states, or mutation and construct variants — and the disclosure says 
 
 Landing family cards (badge), family overview (full table), pocket contacts (badge + notice),
 polymer interfaces (persistent descriptive-shell warning), compare (status beside value and
-denominator), Methods, and the pre-release banner. Verified in a real browser by
+denominator) and Methods. Verified in a real browser by
 `tests/phase6a/review_gate_ui_tests.py`.

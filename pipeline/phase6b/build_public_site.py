@@ -211,7 +211,7 @@ def main() -> int:
         "releases/phase6a/rc1..rc8 (superseded release candidates)",
         "releases/phase1..phase5 (internal freezes)",
         "reports/phase6a/OWNER_RELEASE_DECISION_FORM.md and the owner decision matrix",
-        "governance/RELEASE_DECISIONS_PENDING.json (owner deliberation record)",
+        "governance/RELEASE_DECISIONS.json (owner deliberation record)",
         "drafts/** (unapproved drafts)",
         "tests/** (harnesses referencing local browser profiles and absolute paths)",
         "_checksums_*.sha256 (read-only baselines naming a local parent directory)",

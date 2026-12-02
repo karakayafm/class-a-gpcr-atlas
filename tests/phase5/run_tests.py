@@ -447,12 +447,14 @@ def N_sources():
           refs["atlas"]["doi"]==concept==rel["doi_concept"],str((refs["atlas"]["doi"],concept)))
     check(g,"version DOI is one CITATION.cff lists, or absent until minted",
           rel.get("doi_version") is None or rel["doi_version"] in cff,str(rel.get("doi_version")))
-    check(g,"pre-release flag set",rel["pre_release"] is True and M["pre_release"] is True)
+    check(g,"the release is not marked as a pre-release",
+          "pre_release" not in rel and "pre_release" not in M and M["version"]==rel["version"],
+          str((M.get("version"),rel.get("version"))))
     check(g,"code licence is the one LICENSE carries",
           rel["code_licence"]=="PolyForm Noncommercial 1.0.0" and
           "PolyForm Noncommercial License 1.0.0" in (ROOT/"LICENSE").read_text(encoding="utf-8"),
           rel["code_licence"])
-    check(g,"licence gates carried through",len(rel["release_gates"])>=2 and len(M["licence_gates"])>=2)
+    check(g,"no release gate left open",rel["release_gates"]==[] and M["licence_gates"]==[])
     check(g,"source licences are per source, not one project licence",
           len({x["licence"] if isinstance(x.get("licence"),str) else str(x.get("licence"))
                for x in src["licences"]})>1)

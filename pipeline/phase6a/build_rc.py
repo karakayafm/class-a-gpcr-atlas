@@ -21,8 +21,6 @@ SHORT_NAME="Class A GPCR Contact Atlas"
 
 def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 def agg(d): return hashlib.sha256(canonical_dumps(d).encode()).hexdigest()
-def open_review_items():
-    with (ROOT/"curation/review_items.csv").open(encoding="utf-8") as fh: return sum(1 for _ in fh)-1
 
 def main()->int:
     ap=argparse.ArgumentParser(); ap.add_argument("--rc",default="rc1"); a=ap.parse_args()
@@ -91,8 +89,8 @@ def main()->int:
             "Laboratory, Boğaziçi University.")
         d["contact_email"]="edu.mfatih@gmail.com"
         d["licence_texts_unmodified"]=True
-        d["scientific_beta_gate"]="passed_with_disclosed_open_review_items"
-        d["stable_curated_release_gate"]="pending"
+        d["scientific_beta_gate"]="passed"
+        d["stable_curated_release_gate"]="settled"
         d["licence_files"]=["LICENSE","LICENSE-DATA","LICENSE-NOTICE.md","LICENSE-SCOPE.json"]
         d["data_licence"]="CC-BY-NC-4.0"
         d["data_licence_scope"]=("project-created outputs only; source-derived material retains "
@@ -100,13 +98,6 @@ def main()->int:
         d["commercial_use"]="requires separate written permission from the copyright holder"
         d["open_source_status"]="source_available_noncommercial_not_OSI_open_source"
         d["licence_effective"]=True
-        # Supersede the Phase 5 wording: it was written while the licence and redistribution
-        # gates were open, and both are now closed. Leaving it would have the site state a
-        # condition that no longer exists.
-        d["pre_release_notice_en"]=("Pre-release research build. Scientific claims are not yet "
-            "human-reviewed; see Methods for scope and limitations.")
-        d["pre_release_notice_tr"]=("Ön-sürüm araştırma derlemesi. Bilimsel sonuçlar henüz insan "
-            "incelemesinden geçmemiştir; kapsam ve sınırlamalar için Yöntemler bölümüne bakın.")
         d["release_gates"]=[
             {"gate":"code_licence","status":"closed",
              "note":"PolyForm Noncommercial 1.0.0, approved by the copyright holder."},
@@ -114,8 +105,8 @@ def main()->int:
              "note":"CC BY-NC 4.0 on project-created outputs; source-derived fields retain their source licences."},
             {"gate":"public_redistribution","status":"closed",
              "note":"Approved by the copyright holder."},
-            {"gate":"human_curation","status":"open",
-             "note":f"{open_review_items()} review items await human decision; pooled beta summaries are review-gated."}]
+            {"gate":"human_curation","status":"closed",
+             "note":"Every review item was decided by the copyright holder."}]
         d["licence_note_en"]=("Project-created code is under PolyForm Noncommercial 1.0.0 and "
             "project-created data under CC BY-NC 4.0. Roughly 92% of this distribution by size is "
             "CC0 coordinate data from the RCSB PDB, which these licences do not cover. See "
@@ -149,7 +140,7 @@ def main()->int:
         d=json.loads(rf.read_text(encoding="utf-8"))
         d.setdefault("atlas",{}).update({"title":PROJECT_TITLE,"short_name":SHORT_NAME,
             "version":PUBLIC_VERSION,"release_candidate":RC_VERSION,
-            "phase5_artefact_version":"5.0.0-pre","review_gate":"applied",
+            "phase5_artefact_version":"0.2.0","review_gate":"applied",
             "review_gate_rule_version":"phase6a1-review-gating-1.0.0"})
         rf.write_text(json.dumps(d,sort_keys=True,separators=(",",":"),ensure_ascii=False),
                       encoding="utf-8")

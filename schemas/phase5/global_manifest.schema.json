@@ -10,7 +10,6 @@
     "atlas_title",
     "version",
     "phase",
-    "pre_release",
     "data_version",
     "families",
     "family_count",
@@ -37,9 +36,6 @@
     },
     "phase": {
       "const": 5
-    },
-    "pre_release": {
-      "const": true
     },
     "data_version": {
       "type": "string"

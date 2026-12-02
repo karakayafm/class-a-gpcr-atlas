@@ -195,7 +195,7 @@ Bu adres bu atlasa ait değil. <a href="./">Atlasa dön</a>.
               str(s["emails"][:5]))
 
     for forbidden in ("_checksums_before.sha256", "OWNER_RELEASE_DECISION_FORM.md",
-                      "RELEASE_DECISIONS_PENDING.json", "OWNER_DECISION_MATRIX.csv"):
+                      "RELEASE_DECISIONS.json", "OWNER_DECISION_MATRIX.csv"):
         hits = [str(p.relative_to(PKG)) for p in PKG.rglob(forbidden)]
         check("privacy", f"private_artefact_excluded[{forbidden}]", not hits, str(hits))
     for d in ("data/cache", "data/raw", "curation/packets", "drafts", "tests"):

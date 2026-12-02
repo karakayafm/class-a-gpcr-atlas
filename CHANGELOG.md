@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Release
+
+- **0.2.0 is a full release.** It is no longer marked as a pre-release: the release metadata, the
+  data sources page and the issue templates carry no open release steps, and the version in the
+  data manifest and in exported files reads 0.2.0.
+
 ### Data
 
 - **84 newer structures.** Structures released in the PDB that GPCRdb has not annotated yet are
@@ -19,6 +25,12 @@
   read "ligand status unresolved" beside a drawn ligand in some structures.
 
 ### Viewer
+
+- **The binding site opens upright.** The extracellular side is at the top and the transducer side
+  at the bottom, and the ligand is seen from the side where the fewest receptor atoms are in the
+  way. Reset returns to the same view.
+- After a language change the ligand-class quick filter showed "All" while the list stayed
+  filtered; it now shows the filter in use.
 
 - **Tool rail.** Display, Contacts, Motifs, Measure, Surface, Superpose, Scene and Reset open one
   palette at a time, beside their button. The background (white by default) is set in Scene.

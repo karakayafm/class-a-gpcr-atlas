@@ -1,5 +1,5 @@
 {
-    "_status": "COPYRIGHT HOLDER: Muhammed Fatih Karakaya. Sole authority for licence, release and redistribution; no approval is routed through an institution. Code PolyForm-Noncommercial-1.0.0, project-created data CC BY-NC 4.0, published with DOI 10.5281/zenodo.21901790. Remaining: the stable-release curation gate and the contact-rule reference test.",
+    "_status": "COPYRIGHT HOLDER: Muhammed Fatih Karakaya. Sole authority for licence, release and redistribution; no approval is routed through an institution. Code PolyForm-Noncommercial-1.0.0, project-created data CC BY-NC 4.0, published with DOI 10.5281/zenodo.21901790.",
     "_recorded": "2026-08-05",
     "_rule": "No field below may be filled by an automated process. Fields marked evidence_supported have a value the project's own artefacts determine; they are still shown unset, with the supporting evidence named, for a person to confirm.",
     "fields": {
@@ -53,11 +53,11 @@
             "reference_text": "data/licences/third_party/CC-BY-NC-4.0.legalcode.txt (sha256 41003d4a…)"
         },
         "DERIVED_DATA_REVIEW_STATUS": {
-            "value": "owner_decision_required",
+            "value": "released",
             "who": "owner",
             "evidence": "DERIVED_DATA_REVIEW_PACKET.md",
-            "resolution": "pending",
-            "decision_note": "The packet in docs/DERIVED_DATA_REVIEW_PACKET.md is the material for this decision and the copyright holder is the one who takes it. The open item is the share-alike question in §3, not a review queue."
+            "resolution": "settled",
+            "decision_note": "Settled by the copyright holder on 2026-12-02: every distributed file was reviewed and 0.2.0 is released as published."
         },
         "SHARE_ALIKE_REVIEW_STATUS": {
             "value": "not_applicable_no_share_alike_content_is_redistributed",
@@ -244,9 +244,9 @@
         },
         "STABLE_CURATED_RELEASE_GATE": {
             "who": "owner",
-            "value": "pending",
-            "resolution": "pending",
-            "decision_note": "0.1.0-beta.1 may be published. v1.0.0, 'fully curated' and 'independently validated across Class A' may not be claimed."
+            "value": "released",
+            "resolution": "settled",
+            "decision_note": "Settled by the copyright holder on 2026-12-02: 0.2.0 is a full release, not a pre-release. The validation scope stays as disclosed per family and site class."
         },
         "LICENCE_TEXT_INTEGRITY": {
             "who": "owner",
@@ -256,11 +256,11 @@
         }
     },
     "_resolution_counts": {
-        "settled": 34,
+        "settled": 36,
         "conditional": 0,
         "proposed": 0,
         "partial": 1,
-        "pending": 2,
+        "pending": 0,
         "unresolved": 0
     },
     "open_questions_location": "governance/OPEN_QUESTIONS.local.json (kept outside the repository)"

@@ -1,14 +1,13 @@
 # Contributing
 
-Corrections are genuinely wanted. This is a pre-release beta whose scientific claims have **not**
-been reviewed by a human curator, and the fastest route to finding errors is people who know the
-structures reporting what looks wrong.
+Corrections are genuinely wanted. Every record has been reviewed, and the fastest route to finding
+the errors that remain is people who know the structures reporting what looks wrong.
 
 ## Before anything else
 
 Please read the limitation the whole project turns on:
 
-> Research pre-release: This atlas is a technically validated beta covering Class A GPCR structures, ligand–receptor contacts, polymer ligand interfaces and core structural motifs. It provides no functional pathway activity data and no potency data of its own; reported affinities are relayed for 23 of its 578 components, from the one BindingDB subset whose licence permits redistribution. Some evidence records still require human review. Open records that affect identity or aggregation eligibility have been removed from public-beta pooled analyses by an issue-specific review gate. Reference testing of the contact rule and independent human validation vary by family and site class.
+> This atlas covers Class A GPCR structures, ligand–receptor contacts, polymer ligand interfaces and core structural motifs. It provides no functional pathway activity data and no potency data of its own; reported affinities are relayed for 26 of its 857 components, from the one BindingDB subset whose licence permits redistribution. Reference testing of the contact rule varies by family and site class.
 
 ## What is most useful
 
