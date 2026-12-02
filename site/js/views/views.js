@@ -769,7 +769,10 @@ export async function structures(root, slug, onOpen3D, initialSite, initialPdb, 
   const quickModes = ["", "Agonist", "Agonist (partial)", "Antagonist", "Inverse agonist",
     "Allosteric agonist", "Allosteric antagonist", "PAM", "NAM"];
   for (const mode of quickModes) if (!mode || modeCounts.has(mode)) {
-    const b = el("button", { class: "quick-filter" + modeClass(mode) + (!mode ? " active" : ""), "data-mode": mode,
+    // Read from the filter, not assumed to be "all": a language change remounts this view from the
+    // route, and a shared link can carry a mode.
+    const b = el("button", { class: "quick-filter" + modeClass(mode) + (mode === (filters.mode || "") ? " active" : ""),
+      "data-mode": mode,
       onclick: () => {
         filters.mode = mode; if (filterControls.mode) filterControls.mode.value = mode;
         for (const n of quick.querySelectorAll("button")) n.classList.toggle("active", n === b);
