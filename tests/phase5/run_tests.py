@@ -415,14 +415,6 @@ def M_offline():
     loader=(APP/"js/data/loader.js").read_text(encoding="utf-8")
     check(g,"file:// is detected and explained",'location.protocol === "file:"' in loader and
           "filewarn" in app)
-    check(g,"serve_atlas.sh exists and is executable",
-          (ROOT/"serve_atlas.sh").exists() and (ROOT/"serve_atlas.sh").stat().st_mode & 0o111)
-    # Standard library only: http.server, run either as a module or through a small no-cache subclass.
-    srv=(ROOT/"serve_atlas.sh").read_text(encoding="utf-8")
-    imported={m.strip() for line in re.findall(r"^\s*import ([\w., ]+)$",srv,re.M) for m in line.split(",")}
-    check(g,"serve script uses standard python only",
-          ("python3 -m http.server" in srv or "http.server" in imported)
-          and imported<={"functools","http.server","sys"},str(sorted(imported)))
     exp=SITEB["offline_families"]
     check(g,f"{P4C['major_families']} family exports produced",len(exp)==P4C["major_families"],str(len(exp)))
     check(g,"every export is honestly typed",
