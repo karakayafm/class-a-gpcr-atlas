@@ -174,13 +174,14 @@ function contactResiduesOf(meta) {
    viewer's own naming path. */
 function contactLabelText(entry) {
   const wanted = new Map();
+  const named = namedResidueKeys(entry);
   const contacts = new Set();
   for (const o of entry.meta.observations || [])
     for (const [chain, seq] of o.contact_receptor_residues || []) contacts.add(seq + ":" + chain);
   for (const r of entry.rows) {
     if (!contacts.has(r.n + ":" + r.c)) continue;
-    // A selected residue carries its own label; a second one on the same CA was two tags stacked.
-    if (entry.selected.has(residueKey(r.c, r.n))) continue;
+    // Named by the selection's own label; a second one on the same CA was two tags stacked.
+    if (named.has(residueKey(r.c, r.n))) continue;
     wanted.set(r.c + ":" + r.n, r.a + r.p);
   }
   const text = {}, keys = [];
@@ -275,8 +276,7 @@ function paintOverlay(entry) {
      residues the motif shortcuts currently ask for, resolved against *this* structure's numbering.
      Drawn and labelled here rather than on the base component, which is the whole point: a position
      outside the pocket of the *other* receptor is what superposition was opened to look at. */
-  const picked = new Set(entry.selected);
-  for (const key of motifResidueKeys(entry)) picked.add(key);
+  const picked = namedResidueKeys(entry);
   if (picked.size) {
     const sele = [...picked].join(" or ");
     /* Drawn as the base structure draws the same thing - ball+stick over the whole residue, not
@@ -298,7 +298,7 @@ function paintOverlay(entry) {
     } catch (e) {}
     comp.addRepresentation("label", {
       sele: "(" + sele + ") and .CA", labelType: "text", labelText,
-      color: hex(colour), fixedSize: false, labelSize: 2.2, zOffset: 2,
+      color: hex(colour), fixedSize: false, labelSize: 2.2, radius: 0.8, zOffset: 2,
       showBackground: true, backgroundColor: LABEL_BACKGROUND, backgroundOpacity: 0.8 });
   }
 }
@@ -323,6 +323,12 @@ function motifResidueKeys(entry) {
   return (entry.rows || [])
     .filter(r => (!entry.chain || r.c === entry.chain) && want.has(r.p))
     .map(r => residueKey(r.c, r.n));
+}
+
+/* Every residue the selection layer draws and names: picked one by one, part of a chosen motif, or at
+   a marked position. The contact labels leave all of them out, as the base structure's do. */
+function namedResidueKeys(entry) {
+  return new Set([...entry.selected, ...motifResidueKeys(entry)]);
 }
 
 /* Residue picking on an overlay, keyed the way NGL selections are written so the set can be joined
@@ -676,9 +682,10 @@ function localContactSelection(entry) {
    chain in the pocket had no name at all, and the reader could not tell it from a labelling fault. */
 function localLabelText(entry) {
   const wanted = new Map(), text = {}, keys = [];
+  const named = namedResidueKeys(entry);
   const contacts = new Set(entry.local.contacts.map(([c, n]) => c + ":" + n));
   for (const r of entry.rows)
-    if (contacts.has(r.c + ":" + r.n) && !entry.selected.has(residueKey(r.c, r.n)))
+    if (contacts.has(r.c + ":" + r.n) && !named.has(residueKey(r.c, r.n)))
       wanted.set(r.c + ":" + r.n, r.a + r.p);
   if (!contacts.size || !window.NGL) return { text, sele: null };
   try {
@@ -686,7 +693,7 @@ function localLabelText(entry) {
       const n = String(a.resno) + (a.inscode || "");
       const k = (a.chainname || "") + ":" + n;
       let label = wanted.get(k);
-      if (!label && contacts.has(k) && !entry.selected.has(residueKey(a.chainname || "", n)))
+      if (!label && contacts.has(k) && !named.has(residueKey(a.chainname || "", n)))
         label = SA.oneLetter(a.resname) + n + "*";
       if (label) { text[a.index] = label; keys.push(residueKey(a.chainname || "", n)); }
     }, new window.NGL.Selection(".CA"));
